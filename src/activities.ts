@@ -127,9 +127,9 @@ export function mount(ui:Hud){
   for(const c of ['bantian','dubai','custom'] as const)listen('city-'+c,()=>c===w.city?ui.close():goCity(c))
   listen('original',()=>{forget('map.bantian');goCity('bantian')})
   listen('dataInfo',about)
-  const abort=new AbortController()
-  ui.release=()=>abort.abort()
   const fetchOne=async(local:boolean)=>{
+   const abort=new AbortController()
+   ui.release=()=>abort.abort()
    const loc=el('taskMsg')
    const lat=(el('lat') as HTMLInputElement).valueAsNumber,lon=(el('lon') as HTMLInputElement).valueAsNumber
    const btn=el('build') as HTMLButtonElement,btn2=el('refresh') as HTMLButtonElement

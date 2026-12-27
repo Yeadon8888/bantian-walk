@@ -136,6 +136,8 @@ body.modal .hud{visibility:hidden}
 .go{border-top:1px solid #d1ddcf;margin-top:auto;padding:14px 4px 0}
 .go h3{margin:0 0 4px;display:flex;gap:8px;align-items:center;font-size:15px}
 .go p{margin:0;font-size:13px;line-height:1.63;min-height:42px}
+.go .frame-view{border-radius:16px;background:#e6ede6;font-size:12px;color:#21544e;margin-left:auto;padding:5px 10px;gap:5px;letter-spacing:.04em}
+.go .frame-view:hover{background:#d4e5de}
 .go .actions{margin-top:10px}
 .go .actions>*{min-width:0}
 .go .actions button{padding:10px;gap:4px;font-size:13px}
@@ -149,7 +151,7 @@ body.modal .hud{visibility:hidden}
 .photo-brd{border-radius:12px}
 #coords{display:flex;gap:10px;margin:14px 0}
 #coords label{display:grid;gap:6px;font-size:13px;flex:1;min-width:0}
-#coords input{width:100%;border:1px solid #c9d2ca;border-radius:8px;background:#fff;color:#244241;padding:11px;font:500 15px system-ui}
+#coords input{width:100%;min-width:0;border:1px solid #c9d2ca;border-radius:8px;background:#fff;color:#244241;padding:11px;font:500 16px system-ui}
 #taskMsg{line-height:1.65;font-size:13px;color:#8f4e30;margin:9px 0 0;white-space:normal}
 #joy,.hotkeys{display:none}
 @media(max-width:1080px){
@@ -246,6 +248,7 @@ body.modal .hud{visibility:hidden}
  .site-credit{font-size:9px;bottom:3px}
  .brand{height:34px}
  .route,.alert{top:61px}
+ .route:not([hidden])+.alert{top:108px}
  .dialog.atlas{height:92dvh;grid-template-rows:1fr;grid-template-columns:1fr 262px}
  .stops .list{grid-template-columns:1fr}
  .stops .d-head{display:flex}
@@ -255,4 +258,3 @@ body.modal .hud{visibility:hidden}
  .hints{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-

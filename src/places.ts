@@ -56,16 +56,23 @@ export const views:Record<string,View>={
  plaza:[-.87,1.68,83.8,0,2.7,74,66],
  work:[-59,1.75,53.1,-59,4.25,32,71],
  deck:[59,1.75,53,59,4.25,31,71],
- court:[34.9,1.71,130.4,65,6.43,115,68],
+ court:[88.6,1.7,137.1,65,9.6,115,68],
  music:[-82.5,1.77,96.4,-79,7.9,123,70],
- tea:[-197,1.68,123.1,-197,1.96,116,68],
- lake:[161,1.68,308.8,193,1.8,317,63],
- bench:[8.1,1.67,139,10,1.2,139,68],
+ tea:[-194.2,1.68,127.1,-198.4,2.15,116,66],
+ lake:[152.6,1.68,318.4,189,3.6,300,69],
+ bench:[6.92,1.67,141.66,10,1.1,139,64],
  race:[-5.69,1.68,156.9,-5.82,1.86,137,68],
- rail:[-132,1.67,118.7,-132,2.26,110,67],
+ rail:[-132.4,1.67,121,-133.5,2.12,110,65],
  dub1:[-36,1.66,92,0,71,0,77],
  dub2:[0,1.66,118,15,2.16,151,67],
  dub3:[-139,1.66,124,-88,6.15,113,66],
 }
+/** Positions facing the object at a useful distance for interaction. */
+export const arrival: Record<string,Point>={
+ cat:[2.17,152.39],work:[-59.12,44.35],deck:[59.06,44.35],
+ music:[-79,101.56],tea:[-197,123.1],rail:[-132.4,119.69],bench:[7.15,139],
+}
+export const pitches:Record<string,number>={
+ piano:-.15,bench:-.31,cat:-.443,plaza:.115,work:.229,deck:.229,court:.226,photo:-.21,screen:-.154,print:-.118,rail:.108,music:.24,tea:.071,lift:.143,lake:-.038,
+}
 export const directions:Record<string,number>={music:Math.PI,lake:1.87,bench:Math.PI*.5,work:0,deck:0,tea:0,dub2:2.9}
-

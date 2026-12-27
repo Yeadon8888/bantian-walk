@@ -125,10 +125,10 @@ export class Hud{
  }
  fly(on:boolean){
   const w=this.game
-  if(w.room){this.change(()=>w.leave());return}
+  if(w.room){if(on)this.change(()=>w.leave());return}
   const entry=w.overview
   w.toggleFly(on)
-  this.message(on?'飞行 · Q 下降，E 上升':entry?'步行 · 棕榈大道':'已落地',1720)
+  this.message(on?'飞行 · Q 下降，E 上升':entry?w.city==='dubai'?'步行 · 哈利法塔':'步行 · 棕榈大道':'已落地',1720)
   this.render()
  }
  cancel=()=>{
@@ -222,4 +222,3 @@ export class Hud{
   if(w.raceIndex>=0&&el('travel'))el('travel').textContent='滑板  '+(w.raceIndex+1)+' / '+race.length+'   ·   '+(w.t-w.raceTime).toFixed(1)+' s'
  }
 }
-

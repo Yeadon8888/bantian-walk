@@ -1,5 +1,5 @@
 import {Hud,ctrl,el,listen,button} from './ui'
-import {featured,findPlace,flights,type Spot} from './places'
+import {flights,views,type Spot} from './places'
 import {clamp,dist} from './space'
 import {type Point} from './geo'
 import {icon} from './icons'
@@ -39,6 +39,11 @@ export function openAtlas(ui:Hud){
   sheet.draw(g,W,H,center,scale,w.pos,w.yaw,w.nav,points,w.visited.seen?new Set(w.visited.seen):new Set(),active?.id)
   if(active){
     const [x,z]=map(active.at),s=active.name
+    if(active.id==='drop'){
+     g.beginPath();g.arc(x,z,9,0,2*Math.PI)
+     g.fillStyle='#dc7f37';g.lineWidth=3;g.strokeStyle='#fff'
+     g.fill();g.stroke()
+    }
     g.font='600 13px system-ui';g.textAlign='center';g.textBaseline='middle'
     const width=g.measureText(s).width+22,q=clamp(x,width*.5+8,W-width*.5-8)
     const height=z>53?z-36:z+36
@@ -63,9 +68,11 @@ export function openAtlas(ui:Hud){
    if(x<52||x>canvas.clientWidth-48||z<63||z>canvas.clientHeight-55)center=[...o.at]
   }
   const explore=!!flights[o.id]
-  el('go').innerHTML='<h3>'+icon('pin',17)+o.name+'</h3><p>'+o.tip+'</p><div class="actions">'+button('guide','步行引导','walk')+button('direct',explore?'空中全景':'直接到达',explore?'fly':'pin','filled')+'</div>'
+  const scene=!!views[o.id]&&!explore
+  el('go').innerHTML='<h3>'+icon('pin',17)+o.name+(scene?button('scene','取景','camera','frame-view'):'')+'</h3><p>'+o.tip+'</p><div class="actions">'+button('guide','步行引导','walk')+button('direct',explore?'空中全景':'直接到达',explore?'fly':'pin','filled')+'</div>'
+  listen('scene',()=>ui.change(()=>{if(w.avatar)w.setAvatar(false);w.takeView(o)}))
   listen('guide',()=>{ui.close();w.routeTo(o)})
-  listen('direct',()=>ui.change(()=>explore?w.takeView(o):w.arrive(o)))
+  listen('direct',()=>ui.change(()=>{if(explore){if(w.avatar)w.setAvatar(false);w.takeView(o)}else w.arrive(o)}))
   render()
  }
  for(const o of points)listen('poi-'+o.id,()=>details(o,true))
@@ -73,11 +80,11 @@ export function openAtlas(ui:Hud){
  listen('plus',()=>adjust(1.4));listen('minus',()=>adjust(1/1.4))
  listen('center',()=>{center=[...w.pos];zoom=room?1:1.8;render()})
  const drag=new Map<number,Point>()
- let moved=false
+ let moved=false,travel=0
  canvas.onpointerdown=e=>{
   canvas.setPointerCapture(e.pointerId)
   drag.set(e.pointerId,[e.clientX,e.clientY])
-  moved=drag.size>1
+  moved=drag.size>1;travel=0
  }
  canvas.onpointermove=e=>{
   const p=drag.get(e.pointerId)
@@ -89,7 +96,8 @@ export function openAtlas(ui:Hud){
    const alt=Array.from(drag.entries()).find(([k])=>k!==e.pointerId)![1]
    adjust(dist(alt,next)/Math.max(1,dist(alt,p)));return
   }
-  if(Math.hypot(dx,dz)>1)moved=true
+  travel+=Math.hypot(dx,dz)
+  if(travel>4)moved=true
   const [x0,z0,x1,z1]=sheet.extent
   center=[clamp(center[0]-dx/scale,x0,x1),clamp(center[1]-dz/scale,z0,z1)];render()
  }

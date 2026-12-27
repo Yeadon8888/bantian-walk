@@ -9,7 +9,7 @@ import {sideBlocks} from './district'
 import {portalBarriers} from './portico'
 import {readyMaps} from './materials'
 import {Street} from './street'
-import {places,findPlace,featured,goalRadius,views,flights,directions,sceneNames,race,type Spot,type View,type City,type Zone} from './places'
+import {places,findPlace,featured,goalRadius,views,flights,pitches,arrival,directions,sceneNames,race,type Spot,type View,type City,type Zone} from './places'
 import {plan} from './nav'
 import {gardens} from './garden'
 import {Doll,type Pose} from './doll'
@@ -103,13 +103,14 @@ export class World{
   this.visited=load<RecordData>('game.'+city,defaultRecord())
   const old=this.visited
   if(![old.seen,old.badges,old.stars].every(Array.isArray)||!Number.isInteger(old.theme)||old.theme<0||old.theme>2)this.visited=defaultRecord()
-  this.suit=clamp(Number(load('suit',0))||0,0,3)
+  this.suit=clamp(Math.round(Number(load('suit',0)))||0,0,3)
   this.audio.on=load('audio',true)
   this.input=new Inputs(canvas)
   this.input.sensitivity=clamp(+load('sensitivity',1)||1,.42,2)
-  this.quality=clamp(+load('quality',1),0,2)
+  this.quality=clamp(Math.round(+load('quality',1)),0,2)
   const r=this.renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false})
   const sky=this.sky=new Weather(this.scene,r,city==='dubai')
+  sky.sun.shadow.mapSize.setScalar([1024,2048,3072][this.quality])
   sky.set(presets.includes(params.get('time')||'')?presets.indexOf(params.get('time')!):clamp(+load('time',0),0,2),true)
   const b=new Batch(this.district)
   this.activeSpace=this.outdoor=makeSpace(data,bt)
@@ -207,6 +208,7 @@ export class World{
   const ref=params.get('spot')||''
   const dest=featured(this.city).find(o=>o.id===ref)
   if(dest)this.takeView(dest)
+  else if(this.city==='bantian'&&innerWidth/innerHeight<.82&&params.get('avatar')!=='1')this.takeView(findPlace('vista'))
   else if(this.city==='bantian'){
    this.view(views.cat)
    this.mark('cat')
@@ -290,11 +292,10 @@ export class World{
  arrive(o:Spot){
   this.resetMotion()
   if(this.zone!==(o.zone||'outside'))this.setRoom(o.zone||'outside')
-  this.pos=this.activeSpace.safe(o.at,.57)
+  this.pos=this.activeSpace.safe(arrival[o.id]||o.at,.64)
   this.yaw=o.angle??directions[o.id]??0
-  this.pitch=this.avatar?-.124:({piano:-.15,bench:-.28,cat:-.443,plaza:.092,work:.281,deck:.253,court:.232,photo:-.23,screen:-.147,print:-.076} as Record<string,number>)[o.id]??.071
+  this.pitch=this.avatar?-.124:pitches[o.id]??.071
   if(o.id==='cat'){
-   this.pos=this.activeSpace.safe([2.17,152.39],.53)
    if(this.street.cat){
     this.street.cat.follow=false
     this.street.cat.current=[...o.at]
@@ -336,7 +337,7 @@ export class World{
  routeTo(o:Spot){
   if(this.fly)this.toggleFly(false)
   this.resetMotion()
-  const p=this.activeSpace.safe(o.id==='cat'&&this.street.cat?.follow?this.street.cat.current:o.at,.68)
+  const p=this.activeSpace.safe(o.id==='cat'&&this.street.cat?.follow?this.street.cat.current:arrival[o.id]||o.at,.67)
   const route=plan(this.activeSpace,this.pos,p,this.room?.71:2)
   if(!route.length){
    this.message('暂时找不到步行路线，可在地图中直接到达。')
@@ -433,7 +434,7 @@ export class World{
      if(!this.nav.length){
       const stop=this.next;this.next=undefined
       this.yaw=stop.angle??directions[stop.id]??0
-      this.pitch=this.avatar?-.17:stop.id==='cat'?-.481:.092
+      this.pitch=this.avatar?-.17:pitches[stop.id]??.071
       this.message('已到达 · '+stop.name,1900)
       this.audio.tone(9)
      }
@@ -519,11 +520,7 @@ export class World{
    this.garden.grove.update(cam.position,this.quality===0?.67:this.quality===2?1.23:.98)
    this.ports?.update(t)
    this.court?.update(t,this.sky)
-   if(!this.room&&!this.fly)this.street.update(t,dt,this.pos,this.sky)
-   else{
-    this.street.fountain?.update(t)
-    if(force)this.street.update(t,dt,this.street.cat?.current||this.pos,this.sky)
-   }
+   this.street.update(t,dt,this.room||this.fly?this.street.cat?.current||this.pos:this.pos,this.sky)
   }
   this.room?.update(t,this.visited.theme,this.lit,this.visited.printed)
   const refresh=this.sky.sun.target.position.distanceToSquared(this.lastCenter)>1||this.avatar||t-this.lastShadows>.76
@@ -536,8 +533,8 @@ export class World{
   this.draw()
  }
  drawFrame(force=false){
-  this.sky.bake(this.city==='dubai'?[-45,20,94]:[0,17,64])
-  if(!this.room||this.room.name==='studio'||this.room.name==='deck')this.pool.update(this.camera,this.t,this.quality===0?.58:1,force)
+  if(this.district.visible)this.sky.bake(this.city==='dubai'?[-45,20,94]:[0,17,64])
+  if(this.district.visible)this.pool.update(this.camera,this.t,this.quality===0?.58:1,force)
   this.renderer.render(this.scene,this.camera)
   this.changed=false
  }
