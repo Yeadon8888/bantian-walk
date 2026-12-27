@@ -2,6 +2,7 @@ import * as T from 'three'
 import {clamp,mix} from './space'
 import {v,makeMesh,Surfaces,tau} from './kit'
 import {random} from './geo'
+import type {Relief} from './relief'
 import {materialMap} from './materials'
 export const common=`
 uniform float night;
@@ -50,7 +51,7 @@ export class Weather{
  u={cityView:{value:null as T.Texture|null},clearSky:{value:materialMap('kloofendal_48d_partly_cloudy_puresky',1,false,true)},amberSky:{value:materialMap('kloppenheim_06_puresky',1,false,true)},midnight:{value:materialMap('qwantani_night_puresky',1,false,true)},night:{value:0},clockT:{value:0},dusk:{value:0},sunshine:{value:v()},haze:{value:v()},air:{value:.00068}}
  mode=0;level=0;warm=0;indoors=false
  target=v(0,0,0)
- constructor(public scene:T.Scene,public renderer:T.WebGLRenderer,public desert=false){
+ constructor(public scene:T.Scene,public renderer:T.WebGLRenderer,public desert=false,public relief?:Relief){
   scene.fog=new T.FogExp2(0xc2e5f6,.00098)
   scene.add(this.hemi,this.sun,this.rim,this.sun.target);this.rim.position.set(-85,50,-90)
   this.sun.castShadow=true
@@ -74,7 +75,7 @@ export class Weather{
    }`
   }),false,false)
   this.sky.layers.enable(2);this.sky.frustumCulled=false;this.sky.renderOrder=300
-  if(!desert)this.hills()
+  if(!desert&&!relief)this.hills()
   this.set(0,true)
  }
  private hills(){
@@ -125,11 +126,11 @@ export class Weather{
   const n=this.level,w=this.warm
   const u=this.u
   u.night.value=n;u.clockT.value=t;u.dusk.value=w
-  u.air.value=this.desert?.00091:.000545
+  u.air.value=this.desert?.00091:this.relief?.000455:.000545
   u.haze.value.set(this.desert?.991:.779,this.desert?.924:.846,this.desert?.82:.921).lerp(v(.988,.787,.63),w).lerp(v(.134,.206,.352),n)
   const fog=this.scene.fog as T.FogExp2
   fog.color.setRGB(...u.haze.value.toArray(),T.SRGBColorSpace)
-  fog.density=this.desert?.00114:.000704
+  fog.density=this.desert?.00114:this.relief?.000567:.000704
   u.sunshine.value.set(.52-w*.939,.839-w*.605,.484-w*1.356).normalize()
   this.sky.position.copy(cam.position)
   const radius=this.indoors?18:cam.position.y>50?Math.min(600,Math.ceil(cam.position.y/45)*124):cam.position.y>13?150:75

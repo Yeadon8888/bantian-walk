@@ -108,8 +108,8 @@ export function mount(ui:Hud){
   const source=w.city==='custom'||w.override?'浏览器内的更新数据':'随游戏发布的快照'
   ui.dialog('about','场景与数据',
    '<h3>'+cities[w.city]+'</h3><p>'+source+' · '+safe(w.data.at.replace('T',' ').slice(0,16))+' UTC<br>中心点 '+w.data.origin.lat.toFixed(6)+'，'+w.data.origin.lon.toFixed(6)+'</p>'+
-   '<p>道路、水体和楼宇轮廓取自 <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>。按公开标签和楼层估算补全高度。街区外的天际线、绿化与光照是艺术化布景，不能用于现实导航。</p>'+
-   (w.city==='bantian'?'<p>双塔和文化艺术中心参考公开建筑资料重新建模。木棉水庭、景观水池、店铺、观景台与室内体验为游戏创作，未使用企业内部数据。</p>':'')+
+   '<p>道路、水体和楼宇轮廓取自 <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>。部分高度来自公开标签，其余由楼层或占地估算。绿化、交通与光照为场景模拟，请勿用于现实导航。</p>'+
+   (w.city==='bantian'?'<p>双塔和文化艺术中心参考公开建筑资料重新建模。木棉水庭、星光雨廊、栈道、店铺、观景台与室内为游戏创作。远处山体按高程数据生成，步行区已整平。</p><p class="fine">下载 <a href="'+asset('data/surround.json')+'" download="surround.json">外围街区 · ODbL</a>　<a href="'+asset('data/terrain.json')+'" download="terrain.json">高程网格</a>　<a href="'+asset('data/README.md')+'" target="_blank" rel="noopener">数据来源</a><br>Mapzen Terrain Tiles via AWS Open Data. Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.</p>':'')+
    '<p class="fine">© OpenStreetMap contributors · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>　<a href="'+asset('materials/README.md')+'" target="_blank" rel="noopener">Poly Haven · CC0</a>　<a href="'+asset('three-LICENSE.txt')+'" target="_blank" rel="noopener">Three.js</a>　<a href="'+asset('MaShanZheng-OFL.txt')+'" target="_blank" rel="noopener">马善政毛笔楷书</a></p>'+
    '<div class="actions">'+button('getData','导出地图','download')+button('mapSelect','切换街区','map','filled')+'</div>')
   listen('getData',()=>download(new Blob([JSON.stringify(w.data)],{type:'application/json'}),w.city+'-OSM-ODbL.json'))

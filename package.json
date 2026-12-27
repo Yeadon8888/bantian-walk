@@ -15,6 +15,7 @@
   "preview": "vite preview --host 127.0.0.1 --port 4197",
   "test": "node --import tsx --test tests/*.test.ts",
   "e2e": "playwright test",
+  "horizon": "node --import tsx scripts/horizon.ts",
   "map": "node --import tsx scripts/map.ts",
   "format": "prettier --write src scripts tests *.ts index.html"
  },

@@ -52,7 +52,7 @@ export function offset(a:Point,b:Point,d:number,t:number):Point{
 }
 export function ground(scene:T.Group,b:Batch,map:District,bt:boolean,env:Weather){
  const grass=new Surfaces(),paving=new Surfaces(),roads=new Surfaces(),pool=new Water(env),varnish=new Surfaces(),deck=new Surfaces()
- grass.horizontal(rect(0,0,5200,5200),-.044,env.desert?0xffe8bf:0xcadec0)
+ if(!env.relief)grass.horizontal(rect(0,0,5200,5200),-.044,env.desert?0xffe8bf:0xcadec0)
  if(env.desert)paving.horizontal(rect(0,0,2800,2800),-.04,0xffedcd)
  const light=0xf3f1e4
  const roadList:Feature[]=[]

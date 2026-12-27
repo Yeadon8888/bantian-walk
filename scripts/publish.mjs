@@ -25,7 +25,7 @@ try {
  index('add','--all','--','.')
  const files=index('ls-files').split('\n')
  for(const path of files){
-  if(!/^(index\.html|\.nojekyll|wordmark\.woff2|icon\.svg|[A-Za-z0-9-]+\.txt|assets\/[A-Za-z0-9_.-]+\.(js|css)|materials\/(README\.md|[a-z0-9_]+\.webp)|data\/(README\.md|bantian\.json|dubai\.json))$/.test(path))throw Error('Unexpected file in dist: '+path)
+  if(!/^(index\.html|\.nojekyll|wordmark\.woff2|icon\.svg|[A-Za-z0-9-]+\.txt|assets\/[A-Za-z0-9_.-]+\.(js|css)|materials\/(README\.md|[a-z0-9_]+\.webp)|data\/(README\.md|bantian\.json|dubai\.json|terrain\.json|surround\.json))$/.test(path))throw Error('Unexpected file in dist: '+path)
  }
  const tree=index('write-tree')
  if(remote&&tree===git('rev-parse',remote+'^{tree}')){console.log('No change in static output.')}

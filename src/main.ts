@@ -1,4 +1,5 @@
 import './style.css'
+import {loadRelief} from './relief'
 import {World} from './world'
 import {readCity,maps,cities,forget,goCity} from './localdata'
 import {Hud,el} from './ui'
@@ -10,9 +11,9 @@ async function boots(){
  const city=readCity()
  el('boot').querySelector('b')!.textContent=cities[city]
  document.title=cities[city]+' · '+(city==='bantian'?'星河双子塔':'城市漫游')
- const {map,override}=await maps(city)
+ const [{map,override},relief]=await Promise.all([maps(city),city==='bantian'?loadRelief():undefined])
  const canvas=el('world') as HTMLCanvasElement
- const world=new World(canvas,city,map,override)
+ const world=new World(canvas,city,map,override,relief)
  const hud=new Hud(world)
  hud.openMap=()=>openAtlas(hud)
  mount(hud)

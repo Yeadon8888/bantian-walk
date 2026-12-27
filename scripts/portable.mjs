@@ -5,7 +5,7 @@ const root=fileURLToPath(new URL('..',import.meta.url))
 process.chdir(root)
 const data=(name,type)=>'data:'+type+';base64,'+readFileSync('public/'+name).toString('base64')
 const resources={}
-for(const n of ['bantian','dubai'])resources['data/'+n+'.json']=data('data/'+n+'.json','application/json')
+for(const n of ['bantian','dubai','surround','terrain'])resources['data/'+n+'.json']=data('data/'+n+'.json','application/json')
 for(const n of readdirSync('public/materials').filter(n=>n.endsWith('.webp')))resources['materials/'+n]=data('materials/'+n,'image/webp')
 for(const n of ['three-LICENSE.txt','MaShanZheng-OFL.txt','materials/README.md','data/README.md'])resources[n]=readFileSync('public/'+n,'utf8')
 const result=await build({configFile:false,base:'./',build:{

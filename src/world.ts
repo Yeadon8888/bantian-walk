@@ -2,6 +2,7 @@ import * as T from 'three'
 import {type District,type Point,frame,building,extent} from './geo'
 import {Batch,group,v,part,paint,sign} from './kit'
 import {buildLights} from './lighting'
+import type {Relief} from './relief'
 import {Weather} from './sky'
 import {arcade} from './arcade'
 import {Court} from './court'
@@ -107,7 +108,7 @@ export class World{
  draw=()=>{}
  message=(text:string,duration=2600)=>{}
  action=(s:Spot)=>{}
- constructor(public canvas:HTMLCanvasElement,public city:City,public data:District,public override=false){
+ constructor(public canvas:HTMLCanvasElement,public city:City,public data:District,public override=false,relief?:Relief){
   const bt=city==='bantian'
   this.visited=load<RecordData>('game.'+city,defaultRecord())
   const old=this.visited
@@ -118,7 +119,7 @@ export class World{
   this.input.sensitivity=clamp(+load('sensitivity',1)||1,.42,2)
   this.quality=clamp(Math.round(+load('quality',1)),0,2)
   const r=this.renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false})
-  const sky=this.sky=new Weather(this.scene,r,city==='dubai')
+  const sky=this.sky=new Weather(this.scene,r,city==='dubai',relief)
   sky.sun.shadow.mapSize.setScalar([1024,2048,3072][this.quality])
   sky.set(presets.includes(params.get('time')||'')?presets.indexOf(params.get('time')!):clamp(+load('time',0),0,2),true)
   const b=new Batch(this.district)

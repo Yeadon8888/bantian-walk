@@ -239,7 +239,7 @@ export class Grove{
     if(flowers)flowers.count=0
    }
    const n=(t===2?28:51)*quality,m=(t===2?83:t===1?276:157)*quality
-   const far=t===2?278:t===1?800:1110
+   const far=t===2?278:t===1?925:1790
    for(const plant of this.rows[t]){
     const d2=(plant.x-cam.x)**2+(plant.z-cam.z)**2+cam.y**2
     if(d2>far*far)continue
@@ -261,4 +261,3 @@ export class Grove{
   })
  }
 }
-

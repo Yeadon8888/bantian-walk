@@ -1,5 +1,6 @@
 import {glow,wash} from './lighting'
 import {sidePlaza,facadeDetails} from './district'
+import {horizon} from './horizon'
 import {Porticos} from './portico'
 import * as T from 'three'
 import {type Point,type District,extent,outline,random,building,twinIds} from './geo'
@@ -380,7 +381,9 @@ export function architecture(scene:T.Group,b:Batch,map:District,bt:boolean,env:W
   makeMesh(scene,artCenter(scene,b).build(),facade).layers.enable(2)
   if(bands.pos.length)makeMesh(scene,bands.build(),new T.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:.13,side:T.DoubleSide}),false)
  }
- // A deliberately non-geographic far skyline fades behind the playable boundary.
+ if(bt&&env.relief)horizon(scene,env,env.relief,fill,map)
+ else{
+ // Only desktop map imports, Dubai and the offline fallback use a synthetic skyline.
  const rand=random(858)
  for(let j=0;j<(bt?321:91);j++){
   const a=rand()*tau,l=bt?Math.min(992/(Math.abs(Math.cos(a))+.001),775/(Math.abs(Math.sin(a))+.001))+94+rand()*514:778+rand()*572
@@ -393,6 +396,7 @@ export function architecture(scene:T.Group,b:Batch,map:District,bt:boolean,env:W
    const w=groupWidth,d=22+rand()*13,h=height*(.83+rand()*.21)
    fill([[x-w/2,z-d/2],[x+w/2,z-d/2],[x+w/2,z+d/2],[x-w/2,z+d/2]],h,height>87&&j%2?2:height>45?3:4,j*.57)
   }
+ }
  }
  makeMesh(scene,walls.build(),facade).layers.enable(2)
  makeMesh(scene,roof.build(),roofs).layers.enable(2)
