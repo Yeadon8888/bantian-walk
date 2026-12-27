@@ -6,7 +6,7 @@ import { sidePlaza, facadeDetails } from './district'
 import { horizon } from './horizon'
 import { Porticos } from './portico'
 import * as T from 'three'
-import { type Point, type District, extent, outline, random, building, twinIds } from './geo'
+import { type Point, type District, extent, outline, random, solidHeight, galaxyTowers } from './geo'
 import { Batch, makeMesh, Surfaces, tau, ink, shine, staticMat, v, type V3 } from './kit'
 import { dist, hallEdge, mix, theatre } from './space'
 import { common, type Weather } from './sky'
@@ -170,12 +170,32 @@ void main(){
  color*=.80+.20*smoothstep(0.,7.,y);
  color*=mix(light,1.,office?.54:.9);
  color+=vec3(.17,.035,-.07)*dusk*sun;
+ #ifdef DOWNTOWN
+   // Delineate spandrels, setbacks and the lit steel spire at skyline distance.
+   bool centralTower=kind>1.65 && kind<1.85;
+   if(centralTower) {
+     float steel=1.-smoothstep(.062,.20,abs(fract(lattice.y+.49)-.5));
+     float fins=1.-smoothstep(.025,.114,abs(fract(st.x*.25)-.5));
+     color=mix(color,vec3(.70,.76,.812)*light,(.66*steel+.34*fins)*(1.-night));
+     vec3 lamps=vec3(1.,.785,.482);
+     float edge=1.-smoothstep(.19,3.15,H-y);
+     float towerBand=1.-smoothstep(.41,2.31,abs(fract((y-2.)/46.+.5)-.5)*46.);
+     float sweep=.64+.36*sin(y*.038+clockT*.58);
+     vec3 marina=vec3(.305,.609,.928)*(.185+.54*fins+.15*steel);
+     color+=night*(marina*sweep+lamps*(edge*.97+towerBand*.71+smoothstep(685.,801.,y))+.14);
+     color+=night*vec3(1.,.095,.044)*smoothstep(817.,828.,y)*(1.+.39*cos(clockT*2.));
+   }else{
+     float edge=1.-smoothstep(.15,2.96,H-y);
+     color+=night*(edge*vec3(.674,.445,.279)+vec3(.024,.072,.092));
+   }
+ #endif
  gl_FragColor=outputColor(mix(color,haze,distanceFog(distanceToCam)));
 }`
 
 function facadeMaterial(env: Weather) {
   return new T.ShaderMaterial({
     uniforms: env.u,
+    defines: env.desert ? { DOWNTOWN: 1 } : {},
     side: T.DoubleSide,
     vertexShader: `attribute vec3 facade;varying vec3 wn;varying vec3 wp;varying vec2 st;varying vec3 info;
  void main(){wn=normal;wp=position;st=uv;info=facade;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -558,17 +578,38 @@ export function architecture(
       kind === 2 ? 0x9eafb6 : kind === 3 ? 0xbcbec0 : 0xbbb9b1,
     )
   }
+  const towers = galaxyTowers(map)
+  // Cap full-detail facades on imported maps, including dense city centres.
+  const localOffices = new Set(
+    bt
+      ? []
+      : map.ways
+          .filter((f) => f.t.building && !f.t['building:part'] && f.pts.length <= 96)
+          .map((f) => {
+            const { x, z, w, d } = extent(f.pts)
+            return { f, nearest: Math.hypot(x, z), width: Math.max(w, d), height: solidHeight(f) }
+          })
+          .filter(
+            (v) =>
+              v.nearest < 295 &&
+              v.width < 191 &&
+              v.height > 30 &&
+              (v.height < 286 || v.f.t.building !== 'apartments'),
+          )
+          .sort((a, b) => a.nearest - b.nearest)
+          .slice(0, 52)
+          .map((v) => v.f),
+  )
   for (const f of map.ways) {
     const { t, id } = f
     if (!t.building && !(t['building:part'] && t.height)) continue
     const { x, z, w, d } = extent(f.pts)
-    let { height: h } = building(f)
+    const h = solidHeight(f)
     if (h <= 0 || w < 0.18 || d < 0.18 || f.pts.length < 3) continue
-    if (bt && twinIds.some((tid) => tid === id)) {
-      glassTower(x, z, walls, bands, b, x > 0 ? 1 : -1, space)
+    if (towers.includes(f)) {
+      glassTower(x, z, walls, bands, b, f === towers[1] ? 1 : -1, space)
       continue
     }
-    if (!bt && id === 446646206) h = 14.88
     const rand = random(id + 55),
       seed = rand() * 8
     const kind =
@@ -581,11 +622,29 @@ export function architecture(
             : 4
     const base = parseFloat(t.min_height) || 0
     if (base >= h) continue
-    fill(f.pts, h, kind, seed, base)
-    if (bt && Math.abs(x) < 307 && Math.abs(z) < 315 && kind <= 3 && h > 33)
-      facadeDetails(b, f.pts, h, kind, seed)
+    const burj = env.desert && t['building:part'] && Math.hypot(x + 23, z) < 65 && h >= 35
+    fill(f.pts, h, burj ? 1.75 : kind, seed, base)
+    if (burj && h > 68) {
+      const rim = outline(f.pts)
+      for (let j = 0; j < rim.length; j++) {
+        const u = rim[j],
+          v = rim[(j + 1) % rim.length]
+        b.line(0xc6d5df, u, v, h - 0.36, 0.63, 0.86, staticMat, false)
+        if (j % 5 === 0)
+          glow(
+            b,
+            u[0],
+            h + 0.49,
+            u[1],
+            h > 800 ? 13.5 : 4.1,
+            h > 800 ? 0xff2821 : 0xffc67d,
+            h > 800 ? 2 : 0.74,
+          )
+      }
+    }
+    const rich = bt ? Math.abs(x) < 307 && Math.abs(z) < 315 : localOffices.has(f)
+    if (rich && kind <= 3 && h > 33) facadeDetails(b, f.pts, h, kind, seed)
     if (w > 14 && d > 14 && h > 11 && !t['building:part'] && f.id !== 446646206) {
-      const rich = bt && Math.abs(x) < 307 && Math.abs(z) < 315
       roofDetails(b, space, f.pts, h, id, kind, rich)
     }
     if (Math.abs(x) < 375 && Math.abs(z) < 350) b.ao(x, z, w * 1.7, d * 1.7)
@@ -593,30 +652,32 @@ export function architecture(
   if (bt) {
     sidePlaza(scene, b, fill)
     makeMesh(scene, artCenter(scene, b).build(), facade).layers.enable(2)
-    if (bands.pos.length)
-      makeMesh(
-        scene,
-        bands.build(),
-        new T.MeshStandardMaterial({
-          vertexColors: true,
-          roughness: 0.4,
-          metalness: 0.13,
-          side: T.DoubleSide,
-        }),
-        false,
-      )
   }
+  if (bands.pos.length)
+    makeMesh(
+      scene,
+      bands.build(),
+      new T.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.4,
+        metalness: 0.13,
+        side: T.DoubleSide,
+      }),
+      false,
+    )
   if (bt && env.relief) horizon(scene, env, env.relief, fill, map)
   else {
     // Only desktop map imports, Dubai and the offline fallback use a synthetic skyline.
     const rand = random(858)
-    for (let j = 0; j < (bt ? 321 : 91); j++) {
+    for (let j = 0; j < (bt ? 321 : env.desert ? 273 : 91); j++) {
       const a = rand() * tau,
         l = bt
           ? Math.min(992 / (Math.abs(Math.cos(a)) + 0.001), 775 / (Math.abs(Math.sin(a)) + 0.001)) +
             94 +
             rand() * 514
-          : 778 + rand() * 572
+          : env.desert
+            ? 717 + rand() * 1220
+            : 778 + rand() * 572
       const X = Math.cos(a) * l,
         Z = Math.sin(a) * l
       if (bt && X > 0 && Z > 45 && rand() < 0.81) continue

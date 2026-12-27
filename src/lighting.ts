@@ -36,7 +36,7 @@ export function buildLights(b: Batch, sky: Weather) {
   const build = (seeds: Light[], onGround: boolean) => {
     if (!seeds.length) return
     const mat = new T.ShaderMaterial({
-      uniforms: { night: sky.u.night, dusk: sky.u.dusk },
+      uniforms: { night: sky.u.night, dusk: sky.u.dusk, range: { value: sky.desert ? 1250 : 435 } },
       blending: T.AdditiveBlending,
       transparent: true,
       depthWrite: false,
@@ -47,12 +47,13 @@ export function buildLights(b: Batch, sky: Weather) {
     varying float fade;
     uniform float night;
     uniform float dusk;
+    uniform float range;
     void main(){
       uv0=uv-.5;
       hue=instanceColor;
       vec4 center=modelViewMatrix*instanceMatrix[3];
       float sz=instanceMatrix[0].x;
-      fade=(night+.31*dusk)*instanceMatrix[1].y*(1.-smoothstep(135.,435.,-center.z));
+      fade=(night+.31*dusk)*instanceMatrix[1].y*(1.-smoothstep(135.,range,-center.z));
       ${onGround ? 'center.xyz+=mat3(modelViewMatrix)*vec3(uv0.x,0.,-uv0.y)*sz;' : 'center.xy+=uv0*(sz + max(0.,-center.z)*.006);center.z+=min(sz*.13,.37);'}
       gl_Position=projectionMatrix*center;
     }

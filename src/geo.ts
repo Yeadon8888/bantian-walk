@@ -184,6 +184,13 @@ export function building(f: Feature) {
     source: 'estimate',
   }
 }
+/** The complex at the foot of the Burj has a single OSM footprint. The
+ * heights above its podium are modelled separately as stepped building parts. */
+export function solidHeight(f: Feature) {
+  if (!f.t.building && !(f.t['building:part'] && f.t.height)) return 0
+  if (f.id === 446646206 && f.t['building:levels'] === '163') return 14.88
+  return building(f).height
+}
 export function roadWidth(t: Tags) {
   if (
     !t.highway ||
@@ -216,10 +223,31 @@ export function roadWidth(t: Tags) {
     )[t.highway] ?? 6
   )
 }
+// A smaller user crop can be centred on the exact same coordinates as
+// the curated scene. Only a full-size export can restore that scene.
+const local = frame(origin)
+const [west, south] = local.project({ lat: bbox[0], lon: bbox[1] })
+const [east, north] = local.project({ lat: bbox[2], lon: bbox[3] })
 export const isMain = (map: District) =>
+  [west, north, east, south].every((v, i) => Math.abs(map.bounds[i] - v) < 0.1) &&
   twinIds.every((id) => map.ways.find((w) => w.id === id)) &&
   Math.abs(map.origin.lon - origin.lon) < 1e-7 &&
   Math.abs(map.origin.lat - origin.lat) < 1e-7
+/** Match a tower by both OSM identity and projected footprint. Never infer it
+ * from a city name, nor place a model at an unrelated map's local origin. */
+export function galaxyTowers(map: District) {
+  const [cx, cz] = frame(map.origin).project(origin)
+  return twinIds.map((id, i) => {
+    const f = map.ways.find((w) => w.id === id && w.t.building)
+    if (!f || building(f).height !== 369) return undefined
+    const b = extent(f.pts)
+    return Math.hypot(b.x - cx - (i ? 59 : -59), b.z - cz) > 6 ||
+      Math.abs(b.w - 66) > 5 ||
+      Math.abs(b.d - 65) > 5
+      ? undefined
+      : f
+  })
+}
 export function validateCore(map: District) {
   if (
     !isMain(map) ||

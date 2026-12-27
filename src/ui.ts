@@ -268,14 +268,14 @@ export class Hud {
     document.body.classList.add('modal')
     this.overlay().innerHTML =
       '<section aria-modal="true" role="dialog" aria-label="' +
-      title +
+      safe(title).replaceAll('"', '&quot;') +
       '" class="dialog ' +
       cls +
       '">' +
       (custom
         ? ''
         : '<div class="d-head"><h2>' +
-          title +
+          safe(title) +
           '</h2>' +
           ctrl('close', '关闭', 'close', '', 'round') +
           '</div>') +
@@ -337,14 +337,16 @@ export class Hud {
       this.game.timeHint = performance.now()
     }
     el('hints').classList.toggle('faded', performance.now() - w.timeHint > 12300)
-    const key = [w.name, w.count, w.zone, w.record.stars.length, w.avatar].join()
+    const key = [w.name, w.count, w.zone, w.record.stars.length, w.record.badges.length, w.avatar].join()
     if (key !== this.lastName) {
       this.lastName = key
       el('location').textContent = w.name || cities[w.city]
       el('visits').textContent = w.room
         ? '室内漫游'
         : w.city === 'custom'
-          ? '地图探索'
+          ? w.total
+            ? '街拍 ' + w.record.badges.length + ' / ' + w.total
+            : '地图探索'
           : w.avatar && w.street.tokens.length
             ? '星光 ' + w.record.stars.length + ' / ' + w.street.tokens.length
             : '已到访 ' + w.count + ' / ' + w.total

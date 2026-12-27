@@ -8,7 +8,7 @@ import { icon } from './icons'
 import { suits } from './doll'
 import { shows } from './arcade'
 import { posterNames } from './rooms'
-import { lenses, stationExits, findPlace, featured, type Spot } from './places'
+import { lenses, stationExits, findPlace, type Spot } from './places'
 
 import { parseCoordinate, nearbyView } from './coordinates'
 import { checkImported } from './validation'
@@ -215,7 +215,7 @@ export function mount(ui: Hud) {
     listen('ok', ui.close)
   }
   function journal() {
-    const stamps = featured(w.city).filter((s) => s.badge)
+    const stamps = w.districtStops.filter((s) => s.badge)
     ui.dialog(
       'journal',
       '行走收集册',
@@ -237,7 +237,7 @@ export function mount(ui: Hud) {
                   o.id +
                   '"><span>' +
                   icon(w.record.badges.includes(o.id) ? 'done' : 'pin', 17) +
-                  o.name +
+                  safe(o.name) +
                   '</span><small>' +
                   (w.record.badges.includes(o.id) ? o.badge : '前往') +
                   '</small></button>',
@@ -647,6 +647,10 @@ export function mount(ui: Hud) {
   }
   ui.interact = (o: Spot) => {
     if (ui.mode) return
+    if (o.photo) {
+      ui.photo()
+      return
+    }
     if (o.id.startsWith('rail')) {
       station(o)
       return
@@ -790,6 +794,19 @@ export function mount(ui: Hud) {
     g.shadowBlur = 5
     g.fillStyle = 'white'
     g.fillText('© OpenStreetMap contributors', canvas.width - font, font * -1 + canvas.height)
+    const stop = w.near?.photo ? w.near : undefined
+    if (stop) {
+      g.textAlign = 'left'
+      const size = Math.max(16, Math.round(Math.min(canvas.width, canvas.height) * 0.039))
+      g.font = '600 ' + size + 'px system-ui'
+      g.fillText(stop.name, size, canvas.height - size * 1.58, canvas.width * 0.78)
+      g.font = '600 ' + Math.round(size * 0.48) + 'px system-ui'
+      g.fillText(
+        'CITY   WALK    /    0' + (w.localSpots.indexOf(stop) + 1),
+        size,
+        canvas.height - size * 0.78,
+      )
+    }
     const src = canvas.toDataURL('image/jpeg', 0.948)
     const dl = 'Bantian-' + w.city + '-' + Date.now() + '.jpg'
     const isDeck = w.zone === 'deck'
@@ -797,7 +814,9 @@ export function mount(ui: Hud) {
       ? w.mark('deck', true)
       : w.city === 'dubai' && w.near?.id === 'dub3'
         ? w.mark('dub3', true)
-        : false
+        : stop
+          ? w.mark(stop.id, true)
+          : false
     if (earned) lensEarned = true
     const targets = Object.keys(lenses)
     ui.dialog(
@@ -816,7 +835,9 @@ export function mount(ui: Hud) {
             poses.map((n, i) => choice('pose-' + n, captions[i], '', pose === n)).join('') +
             '</div>'
           : '') +
-        (lensEarned ? '<p class="fine">已获得「' + (isDeck ? '云上见' : '旅人') + '」印记</p>' : '') +
+        (lensEarned
+          ? '<p class="fine">已获得「' + (isDeck ? '云上见' : stop ? '街拍' : '旅人') + '」印记</p>'
+          : '') +
         '<div class="actions">' +
         button('backPhoto', '继续漫游', 'back') +
         '<a class="filled" href="' +

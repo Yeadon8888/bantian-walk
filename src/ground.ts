@@ -4,6 +4,7 @@ import { Batch, Surfaces, makeMesh, texture, tau } from './kit'
 import { dist, interpolate, rect, ring } from './space'
 import { type Weather } from './sky'
 import { materialMap } from './materials'
+import { glow, wash } from './lighting'
 
 function tileSet(type: 'stone' | 'grass' | 'road' | 'deck') {
   if (type !== 'deck') {
@@ -77,8 +78,8 @@ export function ground(scene: T.Group, b: Batch, map: District, bt: boolean, env
     pool = new Water(env),
     varnish = new Surfaces(),
     deck = new Surfaces()
-  if (!env.relief) grass.horizontal(rect(0, 0, 5200, 5200), -0.044, env.desert ? 0xffe8bf : 0xcadec0)
-  if (env.desert) paving.horizontal(rect(0, 0, 2800, 2800), -0.04, 0xffedcd)
+  if (!env.relief && !env.desert) grass.horizontal(rect(0, 0, 5200, 5200), -0.044, 0xcadec0)
+  if (env.desert) paving.horizontal(rect(0, 0, 9400, 9400), -0.04, 0xffedcd)
   const light = 0xf3f1e4
   const roadList: Feature[] = []
   const tile = tileSet('stone')
@@ -123,6 +124,13 @@ export function ground(scene: T.Group, b: Batch, map: District, bt: boolean, env
       if (i > 1 && l > 1.2)
         road.horizontal(ring(a[0], a[1], width * 0.498, width * 0.498, 10), y, 0xffffff)
       if (!car || width < 5 || l < 2.5) continue
+      if (env.desert && l < 1400) {
+        for (let j = 4; j < l; j += 15.6) {
+          const [x, z] = offset(a, d, (width * 0.5 + 0.26) * (j % 2 > 0.94 ? 1 : -1), j / l)
+          glow(b, x, 0.46, z, 5.6, 0xffb054, 1.15)
+          wash(b, x, z, 13.2, 0xffab63, 0.413)
+        }
+      }
       const edge = width * 0.5 - 0.23
       for (const u of [-edge, edge]) {
         const v = Math.min(0.14, 1.9 / l)

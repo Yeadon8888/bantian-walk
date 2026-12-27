@@ -2,8 +2,9 @@ import * as T from 'three'
 import { type Point, type District } from './geo'
 import { Batch, group, sign, part, ribbon, paint, ink, bloom, staticMat, shadow, tau } from './kit'
 import { Space, dist, mix, angleDiff } from './space'
-import { stars, type City } from './places'
+import { stars, type City, type Spot } from './places'
 import { glow, wash } from './lighting'
+import { lakeBird, lakeView, waterfront, promenade } from './dubai'
 import { Plaza } from './fountain'
 import type { AudioBus } from './soundtrack'
 import { glint } from './doll'
@@ -384,6 +385,52 @@ function duck(scene: T.Group, size: number, white = false) {
     )
   return root
 }
+function burjWalk(b: Batch, s: Space, garden: Garden) {
+  const rail = promenade.map(([x, z]): Point => [x, z - 0.48])
+  for (let i = 1; i < rail.length; i++) {
+    const a = rail[i - 1],
+      d = rail[i]
+    const l = dist(a, d)
+    b.line(0xe7ccaa, a, d, 0.13, 0.62, 0.27)
+    b.line(0x63493c, a, d, 0.32, 0.146, 0.23, staticMat)
+    b.line(0xb89b70, a, d, 0.47, 0.123, 0.067, staticMat)
+    const turn = -Math.atan2(d[1] - a[1], d[0] - a[0])
+    s.block((a[0] + d[0]) / 2, (a[1] + d[1]) / 2, l + 0.035, 0.61, 0.52, '湖岸', turn)
+    const n = Math.round(l / 2.4)
+    for (let j = 0; j < n; j++) {
+      const x = mix(a[0], d[0], j / n),
+        z = mix(a[1], d[1], j / n)
+      b.box(0x66402a, x, 0.307, z, 0.195, 0.49, 0.19, turn)
+      b.box(0xdab776, x, 0.574, z, 0.224, 0.064, 0.215, turn)
+      if (j % 2 === 0) {
+        b.box(0xffddb1, x, 0.263, z - 0.101, 0.187, 0.155, 0.069, turn, lampMat, false)
+        glow(b, x, 0.27, z - 0.165, 1.01, 0xffbc67, 0.55)
+        wash(b, x, z - 0.83, 3.7, 0xffca81, 0.27)
+      }
+    }
+  }
+  for (let x = -92; x < 55; x += 11.2) {
+    const z = waterfront(x) - 8.6
+    if (!s.hit(x, z, 1.71)) garden.palm(x, z, 8.9)
+    if (!s.hit(x, z - 5, 3.62)) garden.bed(x, z - 5, 5.76, 1.39, true)
+    if (!s.hit(x + 4, z - 1.2, 1.55))
+      bench(b, s, x + 4, z - 1.2, Math.atan2(waterfront(x) - waterfront(x + 2), 2))
+    if (!s.hit(x, z + 2.4, 0.52)) {
+      lamp(b, x, z + 2.4, 4.05)
+      s.circle(x, z + 2.4, 0.18, 4.51, '路灯')
+    }
+  }
+  for (let j = 0; j < 6; j++) {
+    const x = -137 + j * 10.1,
+      z = 124 - (x + 139) * 0.239
+    for (const side of [-1, 1]) {
+      const v = z + side * 4.95
+      if (s.hit(x, v, 1.91)) continue
+      garden.palm(x, v, 8.13)
+      if (!s.hit(x + 4.7, v - 1.04, 3.05)) garden.bed(x + 4.7, v - 1.04, 4.8, 1.51, j % 2 === 0)
+    }
+  }
+}
 export class Street {
   fountain?: Plaza
   cat?: Kitten
@@ -540,6 +587,7 @@ export class Street {
         this.tokens.push(token)
       }
     } else if (city === 'dubai') {
+      burjWalk(b, s, garden)
       for (const [x, z] of [
         [-42, 96],
         [-61, 102],
@@ -550,7 +598,7 @@ export class Street {
         [9, 115],
       ])
         garden.palm(x, z, 7.6)
-      wayfinding(scene, b, -42, 91, ['Burj Khalifa  ↑', 'Lake   →', '←   Palm Walk'])
+      wayfinding(scene, b, -100, 91, ['Burj Khalifa  ↑', 'Lake   →', '←   Palm Walk'], -0.63)
       for (const [x, z] of [
         [-39, 87],
         [-117, 108],
@@ -565,8 +613,51 @@ export class Street {
       ])
         bench(b, s, x, z)
     }
+    if (city === 'custom') {
+      for (const [x, z, a] of garden.seats) if (!s.hit(x, z, 1.41)) bench(b, s, x, z, a)
+      for (const [x, z] of garden.lights)
+        if (!s.hit(x, z, 0.29)) {
+          lamp(b, x, z, 5.2)
+          s.circle(x, z, 0.119, 5.56, '街灯')
+        }
+    }
     if (city !== 'custom')
       for (let i = 0; i < 5; i++) this.ducks.push(duck(scene, i ? 0.987 : 1.53, i === 0))
+  }
+  boards(b: Batch, stops: Spot[]) {
+    for (const [i, o] of stops.entries()) {
+      const [x, z] = o.photo!.marker,
+        t = -(o.angle || 0)
+      const xz = (u: number, v: number): Point => [
+        x + u * Math.cos(t) + v * Math.sin(t),
+        z + v * Math.cos(t) - u * Math.sin(t),
+      ]
+      for (const side of [-1, 1]) {
+        const [a, d] = xz(0.69 * side, 0)
+        b.post(iron, a, 1.1, d, 0.058, 2.14)
+        b.post(0x997246, a, 0.12, d, 0.099, 0.24)
+      }
+      b.box(0x0b3845, x, 1.72, z, 1.83, 0.83, 0.119, t)
+      b.box(0xffbc55, x, 2.142, z, 1.853, 0.05, 0.137, t)
+      for (const side of [-1, 1]) {
+        const [a, d] = xz(0, 0.065 * side)
+        sign(
+          this.scene,
+          o.name,
+          [a, 1.72, d],
+          1.786,
+          0.78,
+          '#086564',
+          '#fff8df',
+          t + (side === 1 ? 0 : Math.PI),
+          'PHOTO   /   0' + (i + 1),
+          '#ebb04c',
+        )
+      }
+      b.ao(x, z, 3.78, 1.84, 0.068, t)
+      glow(b, x, 2.18, z, 1.38, 0xffcc84, 0.5)
+      wash(b, x, z, 6.7, 0xffce83, 0.3)
+    }
   }
   update(t: number, dt: number, player: Point, env: Weather, audio: AudioBus, eye: T.Vector3) {
     this.cat?.update(t, dt, player, this.space)
@@ -581,17 +672,19 @@ export class Street {
     for (let j = 0; j < this.ducks.length; j++) {
       const m = this.ducks[j],
         a = t * 0.336 - j * 0.425
-      const x = this.city === 'dubai' ? 18 + Math.sin(a) * 4 : 193 + Math.sin(a) * 3.5
-      const z = this.city === 'dubai' ? 178 + j * 1.34 : 317 + j * 2.2
-      const tx = this.city === 'dubai' ? 13 + j * 1.8 : 184.8 - Math.sin(j * 1.32) * 1.34 - j * 0.43
-      const tz = this.city === 'dubai' ? 153 : 307.26 + j * 2.12
-      m.position.set(
-        mix(x, tx, this.flock) + Math.sin(a * 3) * 0.7,
-        0.045 + 0.036 * Math.sin(a * 8),
-        mix(z, tz, this.flock) + Math.cos(a) * (1.6 - this.flock * 1.03),
-      )
+      const [px, pz] =
+        this.city === 'dubai'
+          ? lakeBird(j, a, this.flock)
+          : [
+              mix(193 + Math.sin(a) * 3.5, 184.8 - Math.sin(j * 1.32) * 1.34 - j * 0.43, this.flock) +
+                Math.sin(a * 3) * 0.7,
+              mix(317 + j * 2.2, 307.26 + j * 2.12, this.flock) + Math.cos(a) * (1.6 - this.flock * 1.03),
+            ]
+      m.position.set(px, 0.045 + 0.036 * Math.sin(a * 8), pz)
       const look =
-        this.city === 'bantian' ? Math.atan2(173.62 - m.position.x, 308.44 - m.position.z) : -1.7
+        this.city === 'bantian'
+          ? Math.atan2(173.62 - px, 308.44 - pz)
+          : Math.atan2(lakeView[0] - px, lakeView[1] - pz)
       m.rotation.y = mix(-1.7, look, this.flock) + Math.sin(a * 0.68) * (0.56 - 0.34 * this.flock)
       m.rotation.z = 0.09 * Math.sin(a * 4)
     }

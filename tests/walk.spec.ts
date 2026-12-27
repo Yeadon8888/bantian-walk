@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
+import { neighbourhood } from './custom'
 
 let errors: string[] = []
 const click = (p: Page, id: string) => p.locator('#' + id).click()
@@ -323,6 +324,61 @@ test('export, read, reopen and restore a local map without a map service', async
   await expect(p.locator('#original')).toHaveCount(0)
 })
 
+test('open an exact-centre custom crop offline, walk it and return to the curated district', async ({
+  page: p,
+}) => {
+  await visit(p)
+  await click(p, 'settings')
+  await click(p, 'places')
+  await p.locator('#snapshotFile').setInputFiles({
+    name: 'crop.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(neighbourhood())),
+  })
+  await expect(p.locator('[role=dialog] h3')).toHaveText('自选街区')
+  await Promise.all([p.waitForEvent('domcontentloaded'), click(p, 'openSnapshot')])
+  await ready(p)
+  await where(p, '自选街区')
+  await expect(p.locator('#fly')).toHaveAttribute('aria-pressed', 'true')
+  await p.setViewportSize({ width: 390, height: 844 })
+  await p.waitForTimeout(250)
+  await click(p, 'walk')
+  await expect(p.locator('#walk')).toHaveAttribute('aria-pressed', 'true')
+  const mini = () => p.locator('#minimap').evaluate((el) => (el as HTMLCanvasElement).toDataURL())
+  const start = await mini()
+  await hold(p, 'w', 620)
+  await expect.poll(mini).not.toBe(start)
+  const east = 'snap1190193567'
+  await go(p, east, 'scene')
+  await expect(p.locator('#fly')).toHaveAttribute('aria-pressed', 'true')
+  await where(p, '深圳星河双子塔东座')
+  await click(p, 'walk')
+  await can(p, '街拍打卡')
+  await p.setViewportSize({ width: 1280, height: 750 })
+  await click(p, 'use')
+  await expect(p.locator('.photograph')).toContainText('已获得「街拍」印记')
+  await expect(p.locator('#shot')).toBeVisible()
+  await click(p, 'pose-wave')
+  await expect(p.locator('#shot')).toHaveAttribute('src', /^data:image\/jpeg/)
+  await click(p, 'backPhoto')
+  await expect(p.locator('#visits')).toHaveText('街拍 1 / 6')
+  await p.reload()
+  await ready(p)
+  await expect(p.locator('#visits')).toHaveText('街拍 1 / 6')
+  await click(p, 'settings')
+  await click(p, 'journal')
+  await expect(p.locator('#go-' + east + ' small')).toHaveText('街拍')
+  await click(p, 'go-' + east)
+  await can(p, '街拍打卡')
+  await click(p, 'settings')
+  await click(p, 'places')
+  await expect(p.locator('#city-custom')).toHaveClass(/on/)
+  await Promise.all([p.waitForEvent('domcontentloaded'), click(p, 'city-bantian')])
+  await ready(p)
+  await where(p, '棕榈大道')
+  await go(p, 'court')
+  await can(p, '拨动风铃')
+})
 test('switch to Dubai and return, test input validation and export attribution data', async ({
   page: p,
 }) => {

@@ -1,4 +1,4 @@
-import { extent, building, outline, type District, type Point } from './geo'
+import { extent, solidHeight, outline, type District, type Point } from './geo'
 import { railCollision } from './shore'
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 export const dist = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1])
@@ -194,10 +194,9 @@ export function makeSpace(map: District, bantian: boolean) {
   const [x0, z0, x1, z1] = map.bounds
   const s = new Space([x0 + 6, z0 + 6, x1 - 6, z1 - 6])
   for (const w of map.ways) {
-    if (w.t.building) {
-      const { height } = building(w)
-      if (height > 0) s.add(w.pts, height, w.t.name || '楼宇')
-    }
+    const height = solidHeight(w)
+    const bottom = Math.max(0, parseFloat(w.t.min_height) || 0)
+    if (height > bottom) s.add(w.pts, height, w.t.name || '楼宇', bottom)
     if (w.t.natural === 'water') s.add(w.pts, 0.1, '水岸')
   }
   if (bantian) {

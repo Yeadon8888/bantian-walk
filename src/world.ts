@@ -1,7 +1,9 @@
 import { portraitCamera, type Snap } from './portrait'
 import { inDeck, deckLevel } from './shore'
 import * as T from 'three'
-import { type District, type Point, frame, building, extent } from './geo'
+import { type District, type Point, frame } from './geo'
+import { districtView } from './framing'
+import { photoStops } from './photowalk'
 import { Batch, group, v, part, paint } from './kit'
 import { buildLights } from './lighting'
 import type { Relief } from './relief'
@@ -73,6 +75,7 @@ export class World {
   pool
   court?: Court
   outdoor: Space
+  localSpots: Spot[] = []
   rooms: Partial<Record<RoomName, Room>> = {}
   room?: Room
   activeSpace: Space
@@ -178,13 +181,20 @@ export class World {
     }
     const { roadList, pool } = ground(this.district, b, data, bt, sky)
     this.pool = pool
-    this.garden = gardens(this.district, b, this.outdoor, data, bt, roadList)
+    this.garden = gardens(this.district, b, this.outdoor, data, bt, roadList, city === 'custom')
     this.street = new Street(this.district, b, this.outdoor, data, city, this.garden)
     if (bt) {
       this.rainLights = arcade(b, sky, this.garden)
       this.court = new Court(this.district, b)
       this.traffic = new Traffic(data, this.district, sky)
       this.walkers = new Walkers(this.outdoor, this.district, sky)
+    }
+    if (city === 'custom') {
+      this.localSpots = photoStops(data, this.outdoor, this.garden.onRoad)
+      this.street.boards(b, this.localSpots)
+      const keep = (id: string) => this.localSpots.some((s) => s.id === id)
+      this.visited.seen = this.visited.seen.filter(keep)
+      this.visited.badges = this.visited.badges.filter(keep)
     }
     buildLights(b, sky)
     b.flush()
@@ -218,17 +228,20 @@ export class World {
   get record() {
     return this.visited
   }
+  get districtStops() {
+    return this.city === 'custom' ? this.localSpots : featured(this.city)
+  }
   get points() {
-    return featured(this.city, this.zone)
+    return this.room ? featured(this.city, this.zone) : this.districtStops
   }
   get stops() {
-    return places(this.city, this.zone)
+    return this.city === 'custom' ? this.localSpots : places(this.city, this.zone)
   }
   get total() {
-    return featured(this.city).length
+    return this.districtStops.length
   }
   get count() {
-    return featured(this.city).filter((o) => this.record.seen.includes(o.id)).length
+    return this.districtStops.filter((o) => this.record.seen.includes(o.id)).length
   }
   get groundHeight() {
     if (this.room) return 0.046
@@ -256,7 +269,9 @@ export class World {
       this.performanceHint
     this.renderer.setPixelRatio(this.ratio)
     this.renderer.setSize(w, h, false)
+    const aspectChanged = this.camera.aspect !== w / h
     this.camera.aspect = w / h
+    if (aspectChanged && this.overview && this.city === 'custom') this.customView(this.lookout)
     this.camera.updateProjectionMatrix()
     this.changed = true
   }
@@ -341,29 +356,8 @@ export class World {
       this.setAvatar(true)
     }
   }
-  customView() {
-    // Look at the requested centre from the south rather than spawning between façades.
-    let peak = 0
-    for (const f of this.data.ways) {
-      if (!f.t.building && !f.t['building:part']) continue
-      const box = extent(f.pts)
-      if (Math.hypot(box.x, box.z) < 180) peak = Math.max(peak, building(f).height)
-    }
-    const x = -111,
-      z = 295,
-      h = Math.min(515, Math.max(140, peak * 0.627))
-    for (let i = 0; i < 8; i++) {
-      const a = (i * Math.PI) / 4,
-        c = Math.cos(a),
-        s = Math.sin(a)
-      const u = c * x - s * z,
-        r = s * x + c * z
-      if (this.outdoor.hit(u, r, 4, h - 8)) continue
-      this.view([u, h, r, 0, Math.min(310, peak * 0.33), 0, Math.min(89, 67 + peak * 0.041)], true)
-      return
-    }
-    const [u, r] = this.outdoor.safe([0, 0], 0.83, 550)
-    this.view([u, 96, r, 0, 0, -32, 74], true)
+  customView(place?: Spot) {
+    this.view(districtView(this.data, this.outdoor, this.camera.aspect, place?.photo?.way), true, place)
   }
   async start() {
     await readyMaps()
@@ -444,7 +438,8 @@ export class World {
   }
   takeView(o: Spot) {
     if (this.zone !== (o.zone || 'outside')) this.setRoom(o.zone || 'outside')
-    if (flights[o.id]) this.view(flights[o.id], true)
+    if (o.photo) this.customView(o)
+    else if (flights[o.id]) this.view(flights[o.id], true)
     else if (views[o.id]) {
       const frame = (this.camera.aspect < 0.82 && portraitViews[o.id]) || views[o.id]
       this.view(frame, frame[1] > 4, o)
@@ -457,7 +452,7 @@ export class World {
     if (this.zone !== (o.zone || 'outside')) this.setRoom(o.zone || 'outside')
     this.pos = this.activeSpace.safe(arrival[o.id] || o.at, 0.64)
     this.yaw = o.angle ?? directions[o.id] ?? 0
-    this.pitch = this.avatar ? -0.124 : (pitches[o.id] ?? 0.071)
+    this.pitch = this.avatar ? -0.124 : (o.photo?.pitch ?? pitches[o.id] ?? 0.071)
     if (o.id === 'cat') {
       if (this.avatar) {
         this.yaw = -0.389
@@ -603,6 +598,7 @@ export class World {
       place = this.city === 'dubai' ? '哈利法塔' : '双塔全景'
       this.mark(this.city === 'dubai' ? 'dub1' : 'vista')
     }
+    if (this.overview && this.city === 'custom' && !this.lookout) place = '自选街区'
     if (this.fly && !this.overview && this.y > 130)
       place = this.city === 'bantian' ? '星河双子塔' : this.city === 'dubai' ? '迪拜市中心' : '自选街区'
     if (place === '星河街区' && Math.hypot((this.pos[0] - 65) / 42, (this.pos[1] - 115) / 26) < 1.2)
@@ -696,7 +692,8 @@ export class World {
               stop.id === 'cat' && this.avatar ? -0.389 : (stop.angle ?? directions[stop.id] ?? 0)
             this.snapFacing = true
           }
-          if (stop.id !== 'walkTo') this.pitch = this.avatar ? -0.17 : (pitches[stop.id] ?? 0.071)
+          if (stop.id !== 'walkTo')
+            this.pitch = this.avatar ? -0.17 : (stop.photo?.pitch ?? pitches[stop.id] ?? 0.071)
           this.message('已到达 · ' + stop.name, 1900)
           this.audio.tone(9)
         }
@@ -807,7 +804,10 @@ export class World {
     cam.position.copy(absolute(camX, camHeight, camZ))
     cam.rotation.set(this.pitch, -yaw + baseAngle, 0, 'YXZ')
     const ratio = cam.aspect
-    cam.fov = this.overview && ratio < 1 ? Math.min(93, this.fov + Math.max(0, 1 - ratio) * 24) : this.fov
+    cam.fov =
+      this.overview && this.city !== 'custom' && ratio < 1
+        ? Math.min(93, this.fov + Math.max(0, 1 - ratio) * 24)
+        : this.fov
     cam.near = this.avatar
       ? 0.119
       : this.room

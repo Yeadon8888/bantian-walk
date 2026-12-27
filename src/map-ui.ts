@@ -1,4 +1,4 @@
-import { Hud, ctrl, el, listen, button } from './ui'
+import { Hud, ctrl, el, listen, button, safe } from './ui'
 import { flights, views, type Spot } from './places'
 import { clamp, dist } from './space'
 import { type Point } from './geo'
@@ -47,7 +47,7 @@ export function openAtlas(ui: Hud) {
             '"><span class="digit">' +
             (i + 1) +
             '</span>' +
-            o.name +
+            safe(o.name) +
             (w.visited.seen.includes(o.id) ? icon('done', 15) : '') +
             '</button>',
         )
@@ -61,7 +61,13 @@ export function openAtlas(ui: Hud) {
   if (!room) listen('zoomLabel', ui.mapOptions)
   const canvas = el('sheet') as HTMLCanvasElement
   const g = canvas.getContext('2d')!
-  let center: Point = room ? [0, 0] : w.city === 'bantian' ? [-14, 147] : [0, 60]
+  let center: Point = room
+    ? [0, 0]
+    : w.city === 'bantian'
+      ? [-14, 147]
+      : w.city === 'custom'
+        ? [0, 0]
+        : [0, 60]
   let base = 1,
     scale = 1,
     zoom = 1
@@ -149,14 +155,14 @@ export function openAtlas(ui: Hud) {
         center = [...o.at]
     }
     const explore = !!flights[o.id]
-    const scene = !!views[o.id] && !explore
+    const scene = !!o.photo || (!!views[o.id] && !explore)
     el('go').innerHTML =
       '<h3>' +
       icon('pin', 17) +
-      o.name +
+      safe(o.name) +
       (scene ? button('scene', '取景', 'camera', 'frame-view') : '') +
       '</h3><p>' +
-      o.tip +
+      safe(o.tip) +
       '</p><div class="actions">' +
       button('guide', '步行引导', 'walk') +
       button('direct', explore ? '空中全景' : '直接到达', explore ? 'fly' : 'pin', 'filled') +

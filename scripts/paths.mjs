@@ -1,4 +1,5 @@
 /** Test routes after the complete 3D scene has registered its furniture and landscaping. */
+import { readFileSync } from 'node:fs'
 import { createServer } from 'vite'
 import { chromium } from '@playwright/test'
 const server = await createServer({
@@ -23,7 +24,15 @@ try {
       process.exitCode = 1
     }
   })
-  for (const query of ['', '?dubai']) {
+  const crop = JSON.parse(readFileSync('public/data/bantian.json', 'utf8'))
+  crop.bounds = [-417, -417, 417, 417]
+  for (const key of ['ways', 'nodes'])
+    crop[key] = crop[key].filter((f) => f.pts.some(([x, z]) => Math.abs(x) <= 417 && Math.abs(z) <= 417))
+  await page.addInitScript(
+    (snapshot) => localStorage.setItem('bantian.3d.v1:map.custom', snapshot),
+    JSON.stringify(crop),
+  )
+  for (const query of ['', '?dubai', '?local=1']) {
     await page.goto(server.resolvedUrls.local[0] + query)
     await page.waitForFunction(() => window.play && !document.querySelector('#boot'))
     const results = await page.evaluate(() => {
@@ -33,6 +42,7 @@ try {
         counts = {},
         main = w.stops
       const s = w.outdoor
+      if (w.city === 'custom' && main.length < 4) errors.push(['no photo stops', main.length])
       const attempt = (src, target, log) => {
         const start = performance.now()
         w.pos = src.slice()

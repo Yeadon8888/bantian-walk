@@ -5,12 +5,12 @@
 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the [Open Data Commons Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The following three JSON files are freely downloadable derivative databases. These data terms and attribution apply independently of the source code.
 
 - [Bantian, Shenzhen](bantian.json), centred on the Galaxy Twin Towers.
-- [Downtown Dubai](dubai.json), centred near the Burj Khalifa.
+- [Downtown Dubai](dubai.json), centred near the Burj Khalifa. The lakeside promenade follows a segment of OSM way 175110538. The model uses a low podium under the tower's individual stepped building parts.
 - [Bantian surroundings](surround.json), additional building outlines within a 3,300 m query radius, principal roads and water features within 3,450 m, and local streets within 2,360 m. This layer is visual scenery. The shoreline used for the promenade is derived from the first file, OSM way 221900172.
 
 All three are extracts from the public Overpass API. Geometry is projected to a local east/south frame in metres. The two playable districts contain a UTC timestamp, origin, bounds, selected OSM IDs, tags, nodes and ways. Coordinates are rounded to centimetres with adjacent duplicate points removed. See [the extraction code](../../src/geo.ts) and [refresh script](../../scripts/map.ts).
 
-The surrounding layer stores three UTC timestamps and an origin. Coordinates round to metres. Each row ends with a flat sequence of local x,z pairs. Building rows start with an OSM way ID, height in metres, source of height (0 estimate, 1 levels, 2 height tag) and rendering style. Road rows start with an ID, visual width in metres and bridge flag. Water rows start with an ID. For all three extracts the game may infer heights, simplify roads or add gameplay elements.
+The surrounding layer stores three UTC timestamps and an origin. Coordinates round to metres. Each row ends with a flat sequence of local x,z pairs. Building rows start with an OSM way ID, height in metres, source of height (0 estimate, 1 levels, 2 height tag) and rendering style. Road rows start with an ID, visual width in metres and bridge flag. Water rows start with an ID. For all three extracts the game may infer heights, simplify roads or add gameplay elements. The outer skyline of the Dubai sample and of a user-selected crop is illustrative. Photo boards, lamp positions, plantings and interior rooms are virtual additions. A selected map can be exported from the game's data panel, including source timestamps, IDs and geometry.
 
 ## Elevation
 

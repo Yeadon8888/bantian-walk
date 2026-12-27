@@ -1,3 +1,4 @@
+import { lakeView } from './dubai'
 import type { Point } from './geo'
 export type Zone = 'outside' | 'lobby' | 'studio' | 'concert' | 'deck'
 export type City = 'bantian' | 'dubai' | 'custom'
@@ -12,6 +13,7 @@ export type Spot = {
   range?: number
   zone?: Zone
   angle?: number
+  photo?: { marker: Point; pitch: number; way: number }
 }
 export const sceneNames = {
   outside: '双塔街区',
@@ -259,7 +261,8 @@ export const uae: Spot[] = [
     id: 'dub1',
     name: '哈利法塔',
     icon: 'office',
-    at: [-36, 92],
+    at: [-108, 89],
+    angle: 0.762,
     action: '俯瞰塔尖',
     tip: '从广场欣赏 828 米高的塔尖',
     badge: '塔尖',
@@ -269,18 +272,19 @@ export const uae: Spot[] = [
     id: 'dub2',
     name: '湖边步道',
     icon: 'water',
-    at: [0, 118],
+    at: lakeView,
     action: '吹口哨',
     tip: '在湖边叫来小鸭子',
     badge: '水岸',
     range: 6,
-    angle: 2.9,
+    angle: 2.86,
   },
   {
     id: 'dub3',
     name: '棕榈小径',
     icon: 'camera',
     at: [-139, 124],
+    angle: 1.33,
     action: '拍纪念照',
     tip: '换一个角度拍一张合影',
     badge: '旅人',
@@ -363,7 +367,7 @@ export const lenses: Record<string, View> = {
 }
 export const flights: Record<string, View> = {
   vista: [-185, 229, 517, -7, 149, 0, 55],
-  dub1: [434, 440, 529, 0, 419, 0, 74],
+  dub1: [434, 440, 529, -22, 403, 0, 72],
 }
 export const views: Record<string, View> = {
   cat: [4.55, 1.69, 133.66, 5.3, 5.94, 108, 66],
@@ -378,8 +382,8 @@ export const views: Record<string, View> = {
   bench: [6.92, 1.67, 141.66, 10, 1.1, 139, 64],
   race: [-5.69, 1.68, 156.9, -5.82, 1.86, 137, 68],
   rail: [-132.4, 1.67, 121, -133.5, 2.12, 110, 65],
-  dub1: [-36, 1.66, 92, 0, 71, 0, 77],
-  dub2: [0, 1.66, 118, 15, 2.16, 151, 67],
+  dub1: [-108, 1.68, 89, -23, 65, 0, 76],
+  dub2: [lakeView[0], 1.67, lakeView[1], 14, 0.67, 190, 67],
   dub3: [-139, 1.66, 124, -88, 6.15, 113, 66],
 }
 /** Portrait views pull back from the wider canopies. Locations and controls stay in the same world. */
@@ -420,6 +424,9 @@ export const pitches: Record<string, number> = {
   tea: 0.071,
   lift: 0.143,
   lake: -0.102,
+  dub1: 0.473,
+  dub2: -0.176,
+  dub3: 0.16,
 }
 export const directions: Record<string, number> = {
   photo: -1.038,
@@ -429,5 +436,4 @@ export const directions: Record<string, number> = {
   work: 0,
   deck: 0,
   tea: 0,
-  dub2: 2.9,
 }

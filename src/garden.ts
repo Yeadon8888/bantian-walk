@@ -1,6 +1,16 @@
 import { inDeck } from './shore'
 import * as T from 'three'
-import { type Point, type District, type Feature, random, roadWidth, extent } from './geo'
+import {
+  type Point,
+  type District,
+  type Feature,
+  random,
+  roadWidth,
+  extent,
+  galaxyTowers,
+  frame,
+  origin,
+} from './geo'
 import { Batch, tau } from './kit'
 import { Space, dist, closest, mix } from './space'
 import { offset } from './ground'
@@ -12,7 +22,10 @@ const leafTints = [
 export class Garden {
   grove: Grove
   rand = random(589210)
+  onRoad: (x: number, z: number) => boolean = () => false
   taken: Point[] = []
+  seats: [number, number, number][] = []
+  lights: Point[] = []
   constructor(
     public b: Batch,
     public s: Space,
@@ -118,10 +131,13 @@ export function gardens(
   map: District,
   bt: boolean,
   roads: Feature[],
+  custom = false,
 ) {
   const garden = new Garden(b, s),
     r = garden.rand
-  const onRoad = nearbyRoads(roads)
+  const onRoad = (garden.onRoad = nearbyRoads(
+    custom ? map.ways.filter((w) => roadWidth(w.t) > 0) : roads,
+  ))
   if (bt) {
     for (const dir of [-1, 1]) {
       garden.border(17.37 * dir, 99, 10, 0, 11.8)
@@ -179,6 +195,73 @@ export function gardens(
         dist([x, z], [163, 275]) > 4
       )
         garden.tree(x, z, 4.3 + r() * 3.5, i % 8 === 0 ? 3 : -1)
+    }
+  } else if (custom) {
+    const clear = (x: number, z: number, r: number) =>
+      Math.hypot(x, z) > r + 2 && !s.hit(x, z, r) && !onRoad(x, z)
+    for (const n of map.nodes) {
+      const [x, z] = n.pts[0]
+      if (n.t.natural === 'tree' && clear(x, z, 1) && garden.taken.length < 420) garden.tree(x, z, 7)
+    }
+    if (galaxyTowers(map).every(Boolean)) {
+      const [u, v] = frame(map.origin).project(origin)
+      for (const side of [-1, 1]) {
+        for (let j = 0; j < 18; j++) {
+          const x = u + side * 16.9,
+            z = v - 38 + j * 12.9
+          if (!clear(x, z, 2.3)) continue
+          b.box(0xbcb3a5, x, 0.084, z, 2.5, 0.16, 2.5)
+          b.box(0x7b9146, x, 0.186, z, 2.28, 0.062, 2.28)
+          if (j < 8) garden.tree(x, z, 8.6, j % 3 === 1 ? 3 : -1)
+          else garden.palm(x, z, 10.7)
+          if (j % 2 === 0 && clear(x - side * 3.3, z, 1)) garden.lights.push([x - side * 3.3, z])
+          if (j % 2 && clear(x - side * 3.3, z, 2))
+            garden.seats.push([x - side * 3.3, z, (-side * Math.PI) / 2])
+          if (j % 2 && clear(x - side * 5, z - 6, 4.25)) garden.bed(x - side * 5, z - 6, 1.6, 7.8, true)
+        }
+        for (let j = 0; j < 6; j++)
+          for (const dz of [-45, 46]) {
+            const x = u + side * (31 + j * 13),
+              z = v + dz
+            if (clear(x, z, 1.4)) garden.tree(x, z, 7.2, j % 2 ? 3 : 0)
+            if (clear(x, z + 4.8, 4.6)) garden.bed(x, z + 4.8, 8.15, 1.85, j % 3 === 1)
+          }
+      }
+    }
+    // Space street furniture along actual carriageways, leaving intersections free.
+    for (const f of roads) {
+      const w = roadWidth(f.t)
+      if (w < 4.8) continue
+      for (let i = 1; i < f.pts.length; i++) {
+        const a = f.pts[i - 1],
+          d = f.pts[i],
+          len = dist(a, d)
+        if (len < 10 || len > 2100 || garden.taken.length >= 720) continue
+        for (let k = 0, u = 6; u < len - 3; u += 12.5, k++)
+          for (const side of [-1, 1]) {
+            const [x, z] = offset(a, d, side * (w / 2 + 2.26), u / len)
+            if (Math.hypot(x, z) > 364 || !clear(x, z, 1.85)) continue
+            if (k % 4 === 1 && garden.lights.length < 56) garden.lights.push([x, z])
+            else if (k % 5 === 2) garden.palm(x, z, 7.3)
+            else garden.tree(x, z, 6 + r() * 2.6, k % 4 === 0 ? 3 : -1)
+          }
+      }
+    }
+    // Low planted islands in otherwise empty forecourts. No geographic labels.
+    for (let j = 0; j < 240; j++) {
+      const x = (r() - 0.5) * 552,
+        z = (r() - 0.5) * 552
+      if (
+        !clear(x, z, 8.7) ||
+        [0, 1, 2, 3].some((i) => onRoad(x + Math.cos((i * tau) / 4) * 5, z + Math.sin((i * tau) / 4) * 5))
+      )
+        continue
+      const dx = 5.3
+      garden.tree(x - dx, z, 8 + 2 * r(), j % 3 === 0 ? 3 : 1)
+      garden.tree(x + dx, z, 6 + 3 * r(), j % 3 === 0 ? 4 : 2)
+      garden.bed(x, z, 7.6, 1.92, j % 2 === 0)
+      if (j % 3 === 1 && garden.seats.length < 26) garden.seats.push([x, z + 1.6, 0])
+      if (j % 3 === 2 && garden.lights.length < 65) garden.lights.push([x, z + 1.64])
     }
   } else {
     for (const f of roads) {
@@ -239,15 +322,16 @@ export function gardens(
       for (let u = 5; u < l - 4; u += bt ? 11.8 : 19.3)
         for (const side of [1, -1]) {
           const [x, z] = offset(a, c, side * (w / 2 + 2.35), u / l)
-          if (bt ? x > -185 && x < 125 && z < 246 && z > -56 : Math.hypot(x, z) < 245) continue
+          if (bt ? x > -185 && x < 125 && z < 246 && z > -56 : Math.hypot(x, z) < (custom ? 361 : 245))
+            continue
           if (!onRoad(x, z)) farTree(x, z, 6 + r() * 2.8, false)
         }
     }
   }
-  for (let i = 0; i < (bt ? 5900 : 800); i++) {
+  for (let i = 0; i < (bt ? 5900 : custom ? 2400 : 800); i++) {
     const x = mix(xmin, xmax, r()),
       z = mix(zmin, zmax, r())
-    if (bt ? x > -191 && x < 141 && z < 320 && z > -98 : Math.hypot(x, z) < 140) continue
+    if (bt ? x > -191 && x < 141 && z < 320 && z > -98 : Math.hypot(x, z) < (custom ? 68 : 140)) continue
     const thicket = bt && (x > 414 || x < -472 || z > 385 || z < -420)
     if (!thicket && r() < 0.44) continue
     farTree(x, z, (thicket ? 12 : 5) + r() * (thicket ? 12 : 5))

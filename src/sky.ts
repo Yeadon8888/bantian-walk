@@ -209,14 +209,14 @@ export class Weather {
     u.night.value = n
     u.clockT.value = t
     u.dusk.value = w
-    u.air.value = this.desert ? 0.00091 : this.relief ? 0.000455 : 0.000545
+    u.air.value = this.desert ? 0.000605 - n * 0.000135 : this.relief ? 0.000455 : 0.000545
     u.haze.value
       .set(this.desert ? 0.991 : 0.779, this.desert ? 0.924 : 0.846, this.desert ? 0.82 : 0.921)
       .lerp(v(0.988, 0.787, 0.63), w)
       .lerp(v(0.134, 0.206, 0.352), n)
     const fog = this.scene.fog as T.FogExp2
     fog.color.setRGB(...u.haze.value.toArray(), T.SRGBColorSpace)
-    fog.density = this.desert ? 0.00114 : this.relief ? 0.000567 : 0.000704
+    fog.density = this.desert ? 0.00083 : this.relief ? 0.000567 : 0.000704
     u.sunshine.value.set(0.52 - w * 0.939, 0.839 - w * 0.605, 0.484 - w * 1.356).normalize()
     this.sky.position.copy(cam.position)
     const radius = this.indoors

@@ -43,6 +43,7 @@ function hit(w: World, x: number, y: number) {
     found: Spot | undefined
   for (const place of w.stops) {
     let obj = handles[place.id]
+    if (place.photo) obj = [place.photo.marker[0], 1.58, place.photo.marker[1], 0.94]
     if ((place.id === 'lake' || place.id === 'dub2') && w.street.ducks.length) {
       let nearest = Infinity
       for (const duck of w.street.ducks) {
