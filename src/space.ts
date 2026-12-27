@@ -61,24 +61,24 @@ export class Space{
   return ''
  }
  /** Resolve short steps and slide on the tangent of oblique façades. */
- move(from:Point,dx:number,dz:number,r=.46):Point{
+ move(from:Point,dx:number,dz:number,r=.46,y=0):Point{
   let [x,z]=from
   const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.24))
   dx/=steps;dz/=steps
   for(let i=0;i<steps;i++){
    let a=x+dx,b=z+dz
-   if(this.hit(a,b,r)){
+   if(this.hit(a,b,r,y)){
     for(const s of this.cells.get(hash(a,b))||[]){
-     if(a<s.b.x0-r||a>s.b.x1+r||b<s.b.z0-r||b>s.b.z1+r)continue
+     if(s.h<y||a<s.b.x0-r||a>s.b.x1+r||b<s.b.z0-r||b>s.b.z1+r)continue
      for(let j=0;j<s.p.length;j++){
       const [cx,cz]=closest(a,b,s.p[j],s.p[(j+1)%s.p.length])
       const d=Math.hypot(a-cx,b-cz)
       if(d<r&&d>1e-6){a=cx+(a-cx)*(r+.001)/d;b=cz+(b-cz)*(r+.001)/d}
      }
     }
-    if(this.hit(a,b,r)){
-     if(!this.hit(x+dx,z,r))x+=dx
-     else if(!this.hit(x,z+dz,r))z+=dz
+    if(this.hit(a,b,r,y)){
+     if(!this.hit(x+dx,z,r,y))x+=dx
+     else if(!this.hit(x,z+dz,r,y))z+=dz
      continue
     }
    }

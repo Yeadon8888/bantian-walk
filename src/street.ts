@@ -274,6 +274,7 @@ export class Street{
  flock=0
  flockT=-100
  tokens:T.Group[]=[]
+ course?:T.Group
  line:Point[]=[]
  constructor(public scene:T.Group,b:Batch,public space:Space,map:District,public city:City,garden:Garden){
   const s=space
@@ -303,14 +304,16 @@ export class Street{
    }
    for(const [x,z] of [[-114,95],[-96,94],[-63,96],[-185,108],[149,311]])bench(b,s,x,z,0)
    // Flags and starting post for the short course.
+   const course=this.course=group(scene),lane=new Batch(course);course.visible=false
    for(let i=0;i<4;i++){
     const x=-7.8,z=154-i*3.25
-    b.post(0x355056,x,1.724,z,.048,3.45)
-    b.shape('cube',i%2?0x00897c:0xfe8c37,x+.08,2.59,z,1.08,1.514,.061,0,.12,.08)
-    b.ball(yellow,x,3.514,z,.16)
-    glint(scene,x+.14,2.64,z+.067,.6,ivory)
+    lane.post(0x355056,x,1.724,z,.048,3.45)
+    lane.shape('cube',i%2?0x00897c:0xfe8c37,x+.08,2.59,z,1.08,1.514,.061,0,.12,.08)
+    lane.ball(yellow,x,3.514,z,.16)
+    glint(course,x+.14,2.64,z+.067,.6,ivory)
    }
-   for(let i=0;i<12;i++)for(let j=0;j<2;j++)b.box((i+j)%2?0xededda:iron,-6.585+i*.467,.065,153.2+j*.47,.462,.013,.461,0,staticMat,false)
+   for(let i=0;i<12;i++)for(let j=0;j<2;j++)lane.box((i+j)%2?0xededda:iron,-6.585+i*.467,.065,153.2+j*.47,.462,.013,.461,0,staticMat,false)
+   lane.flush()
    for(const [x,z,k] of [[19,95,0],[-32,101,1],[-163,69,2],[99,65,1],[121,205,0]]){
     b.soft(0x192f44,x,1.571,z,2.216,3.139,.51)
     b.box(0xe7c7a4,x,3.179,z,2.51,.184,.618)
@@ -365,4 +368,3 @@ export class Street{
   }
  }
 }
-

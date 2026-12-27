@@ -7,11 +7,13 @@
 <meta name="description" content="带一只圆滚滚的小奶娃，穿过深圳坂田的星空广场，听见艺术中心的声音，到双子塔上看一场落日。">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <title>双塔漫游 · 坂田</title>
-<style>body{margin:0;overflow:hidden;background:#bee2f7}canvas{display:block}</style>
+<style>body{margin:0;overflow:hidden;background:#7594a4}canvas{display:block}</style>
+<link rel="preload" href="./wordmark.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
-<canvas id="world"></canvas>
+<canvas id="world" tabindex="0" aria-label="三维城市漫游，拖动环顾，W A S D 移动，M 打开地图">请使用支持 WebGL 2 的浏览器。</canvas>
 <div id="ui"></div>
+<div id="boot" role="status"><b>深圳坂田</b><i></i><small>正在载入街区</small></div>
 <script type="module" src="./src/main.ts"></script>
 </body>
 </html>
