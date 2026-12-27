@@ -77,6 +77,7 @@ export class Atlas{
   }
   for(const solid of space.solids){
    const {x,z}=solid.b
+   if(solid.name==='星廊顶棚')fill(solid.p,'#84afbb')
    if(['棕榈树','行道树','花坛'].includes(solid.name)){
     if(solid.name==='花坛')fill(solid.p,'#85a471')
     else fill(ring(x,z,2.94,2.94,8),'#85af75')
@@ -121,4 +122,3 @@ export class Atlas{
   g.restore()
  }
 }
-

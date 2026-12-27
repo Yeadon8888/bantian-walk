@@ -24,7 +24,8 @@ export function rect(x:number,z:number,w:number,d:number,turn=0){
  const c=Math.cos(turn),s=Math.sin(turn)
  return [[-1,-1],[-1,1],[1,1],[1,-1]].map(([i,j]):Point=>[x+(c*i*w+s*j*d)/2,z+(c*j*d-s*i*w)/2])
 }
-interface Solid{p:Point[];h:number;b:ReturnType<typeof extent>;name:string}
+interface Solid{p:Point[];h:number;bottom:number;b:ReturnType<typeof extent>;name:string}
+import {arcadeCollisions} from './arcade-layout'
 import {bankCollision} from './waterside'
 const cell=18
 const hash=(x:number,z:number)=>Math.floor(x/cell)*10000+Math.floor(z/cell)
@@ -32,10 +33,10 @@ export class Space{
  private cells=new Map<number,Solid[]>()
  solids:Solid[]=[]
  constructor(public bounds:[number,number,number,number]){}
- add(pts:Point[],height:number,name=''){
+ add(pts:Point[],height:number,name='',bottom=0){
   const p=outline(pts),b=extent(p)
   if(p.length<3||b.x0>this.bounds[2]+5||b.z0>this.bounds[3]+5||b.x1<this.bounds[0]-5||b.z1<this.bounds[1]-5)return
-  const obj={p,b,h:height,name}
+  const obj={p,b,h:height,name,bottom}
   this.solids.push(obj)
   for(let x=Math.floor((Math.max(this.bounds[0],b.x0)-3)/cell);x<=Math.floor((Math.min(this.bounds[2],b.x1)+3)/cell);x++)
    for(let z=Math.floor((Math.max(this.bounds[1],b.z0)-3)/cell);z<=Math.floor((Math.min(this.bounds[3],b.z1)+3)/cell);z++){
@@ -44,14 +45,14 @@ export class Space{
     this.cells.get(k)!.push(obj)
    }
  }
- block(x:number,z:number,w:number,d:number,h:number,name='',turn=0){this.add(rect(x,z,w,d,turn),h,name)}
+ block(x:number,z:number,w:number,d:number,h:number,name='',turn=0,bottom=0){this.add(rect(x,z,w,d,turn),h,name,bottom)}
  circle(x:number,z:number,r:number,h:number,name=''){this.add(ring(x,z,r,r,12),h,name)}
  hit(x:number,z:number,r=.46,y=0){
   if(x<this.bounds[0]+r||x>this.bounds[2]-r||z<this.bounds[1]+r||z>this.bounds[3]-r)return 'edge'
   const near=this.cells.get(hash(x,z))
   if(!near)return ''
-  for(const {h,b,p,name} of near){
-   if(y>h || x<b.x0-r||x>b.x1+r||z<b.z0-r||z>b.z1+r)continue
+  for(const {h,b,p,name,bottom} of near){
+   if(y>h || y<bottom || x<b.x0-r||x>b.x1+r||z<b.z0-r||z>b.z1+r)continue
    if(inside(x,z,p))return name||'solid'
    for(let i=0;i<p.length;i++){
     const [a,c]=closest(x,z,p[i],p[(i+1)%p.length])
@@ -69,7 +70,7 @@ export class Space{
    let a=x+dx,b=z+dz
    if(this.hit(a,b,r,y)){
     for(const s of this.cells.get(hash(a,b))||[]){
-     if(s.h<y||a<s.b.x0-r||a>s.b.x1+r||b<s.b.z0-r||b>s.b.z1+r)continue
+     if(s.h<y||s.bottom>y||a<s.b.x0-r||a>s.b.x1+r||b<s.b.z0-r||b>s.b.z1+r)continue
      for(let j=0;j<s.p.length;j++){
       const [cx,cz]=closest(a,b,s.p[j],s.p[(j+1)%s.p.length])
       const d=Math.hypot(a-cx,b-cz)
@@ -118,7 +119,7 @@ export function makeSpace(map:District,bantian:boolean){
   }
   if(w.t.natural==='water')s.add(w.pts,.1,'水岸')
  }
- if(bantian)bankCollision(s)
+ if(bantian){bankCollision(s);arcadeCollisions(s)}
  if(bantian)s.add(Array.from({length:72},(_,i)=>hallEdge(i*Math.PI/36,.91)),37,'文化艺术中心')
  return s
 }

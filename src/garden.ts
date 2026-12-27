@@ -158,6 +158,19 @@ export function gardens(scene:T.Group,b:Batch,s:Space,map:District,bt:boolean,ro
   if(x<185&&z<350)continue
   farTree(x,z,4+r()*9)
  }
+ if(bt){
+  for(const side of [-1,1]){
+   for(let j=0;j<4;j++){
+    const x=side*(9.28+j*5.65)
+    garden.tree(x,-26.14-(3-j)*2.97,7.5+j*1.62,j%2===0?3:1)
+   }
+   garden.tree(side*12,-47.86,7.3,4)
+   garden.bed(side*10.5,-21.46,11.73,1.57,true)
+   garden.bed(side*20.5,-18.35,6.5,1.87,true)
+   garden.tree(side*22.46,-35.44,9.28,3)
+   garden.palm(side*4.61,-41.99,10.72)
+  }
+ }
  far.flush()
  return garden
 }

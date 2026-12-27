@@ -3,6 +3,7 @@ import {type District,type Point,frame,building,extent} from './geo'
 import {Batch,group,v,part,paint,sign} from './kit'
 import {buildLights} from './lighting'
 import {Weather} from './sky'
+import {arcade} from './arcade'
 import {Court} from './court'
 import {Room} from './rooms'
 import {roomInfo,type RoomName} from './rooms-layout'
@@ -93,6 +94,7 @@ export class World{
  interrupt=false
  performanceHint=1
  boostUntil=0
+ rainLights?:{value:number}
  warmup=0
  lastFrame=0
  lastShadows=-100
@@ -126,7 +128,7 @@ export class World{
   this.pool=pool
   this.garden=gardens(this.district,b,this.outdoor,data,bt,roadList)
   this.street=new Street(this.district,b,this.outdoor,data,city,this.garden)
-  if(bt){this.court=new Court(this.district,b);this.traffic=new Traffic(data,this.district,sky);this.walkers=new Walkers(this.outdoor,this.district,sky)}
+  if(bt){this.rainLights=arcade(b,sky,this.garden);this.court=new Court(this.district,b);this.traffic=new Traffic(data,this.district,sky);this.walkers=new Walkers(this.outdoor,this.district,sky)}
   buildLights(b,sky)
   b.flush()
   this.gate=group(this.district)

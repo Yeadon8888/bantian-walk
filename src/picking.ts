@@ -7,7 +7,7 @@ import {dist} from './space'
 
 // Centre and radius of affordances in the same local frame as the models.
 const handles:Record<string,[number,number,number,number]>={
- court:[65,2.13,115,2.02],plaza:[0,2.13,74,2.28],
+ arcade:[0,14.86,0,5.3],court:[65,2.13,115,2.02],plaza:[0,2.13,74,2.28],
  work:[-59.1,2.5,36.4,3.63],deck:[59.1,2.5,36.4,3.63],
  music:[-79,2.2,110,3.54],tea:[-197,1.82,117.6,2.69],
  bench:[9.6,.59,139,1.18],race:[-7.8,2.12,154,1.49],rail:[-133.4,2.23,113.46,3.11],

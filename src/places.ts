@@ -5,6 +5,7 @@ export type Spot={id:string;name:string;icon:string;at:Point;action:string;tip:s
 export const sceneNames={outside:'双塔街区',lobby:'西座 · 迎宾厅',studio:'36F · 云上工作室',concert:'星河 · 小剧场',deck:'东座 · 观景台'}
 export const items:Spot[]=[
  {id:'vista',name:'双塔全景',icon:'fly',at:[0,201.5],action:'升空看双塔',tip:'从街区南侧升空，看两座塔楼和艺术中心',range:6},
+ {id:'arcade',name:'星光雨廊',icon:'bulb',at:[0,15.64],action:'切换灯光秀',tip:'站到铜色星盘上，抬头看玻璃穹顶，切换三套灯光',badge:'流光',range:6.21},
  {id:'court',name:'木棉水庭',icon:'bell',at:[65,118.7],action:'拨动风铃',tip:'走过水面上的桥，在弧形花廊下听一串风铃',badge:'木棉',range:5},
  {id:'cat',name:'棕榈大道',icon:'cat',at:[2.23,149.8],action:'摸摸阿饼',tip:'在棕榈道寻找戴蓝领结的小橘猫',badge:'猫爪印',range:5.1},
  {id:'plaza',name:'星空广场',icon:'spark',at:[0,80],action:'打开音乐喷泉',tip:'到广场中央，唤醒星星喷泉',badge:'水花',range:5},
@@ -42,7 +43,7 @@ export function places(c:City,zone:Zone='outside'){
 }
 export const findPlace=(id:string)=>items.concat(stationExits,uae).find(a=>a.id===id)!
 export const goalRadius=(o:Spot)=>o.range||3.4
-export const itineraries=['vista','cat','plaza','court','work','deck','music','tea','lake','rail','bench','race']
+export const itineraries=['vista','cat','plaza','court','arcade','work','deck','music','tea','lake','rail','bench','race']
 export function featured(city:City,zone:Zone='outside'){
  return city==='bantian'&&zone==='outside'?itineraries.map(findPlace):places(city,zone)
 }
@@ -58,6 +59,7 @@ export const flights:Record<string,View>={
 }
 export const views:Record<string,View>={
  cat:[4.55,1.69,133.66,5.3,5.94,108,66],
+ arcade:[-5.01,1.73,30,0,6.48,-2,73],
  plaza:[-.87,1.68,83.8,0,2.7,74,66],
  work:[-59,1.75,53.1,-59,4.25,32,71],
  deck:[59,1.75,53,59,4.25,31,71],
@@ -74,10 +76,10 @@ export const views:Record<string,View>={
 }
 /** Positions facing the object at a useful distance for interaction. */
 export const arrival: Record<string,Point>={
- cat:[2.17,152.39],photo:[1.78,-7.81],work:[-59.12,44.35],deck:[59.06,44.35],
+ arcade:[0,18.33],cat:[2.17,152.39],photo:[1.78,-7.81],work:[-59.12,44.35],deck:[59.06,44.35],
  music:[-79,99.35],tea:[-197,123.1],rail:[-132.4,119.69],bench:[7.15,139],
 }
 export const pitches:Record<string,number>={
- piano:-.15,bench:-.31,cat:-.443,plaza:.115,work:.229,deck:.229,court:.226,photo:-.08,screen:-.154,print:-.118,rail:.108,music:.266,tea:.071,lift:.143,lake:-.038,
+ arcade:.51,piano:-.15,bench:-.31,cat:-.443,plaza:.115,work:.229,deck:.229,court:.226,photo:-.08,screen:-.154,print:-.118,rail:.108,music:.266,tea:.071,lift:.143,lake:-.038,
 }
 export const directions:Record<string,number>={photo:-1.038,music:Math.PI,lake:1.87,bench:Math.PI*.5,work:0,deck:0,tea:0,dub2:2.9}

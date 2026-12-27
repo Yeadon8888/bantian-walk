@@ -4,6 +4,7 @@ import {goCity,getMap,save,forget,load,cities} from './localdata'
 import {clockNames} from './world'
 import {icon} from './icons'
 import {suits} from './doll'
+import {shows} from './arcade'
 import {posterNames} from './rooms'
 import {lenses,stationExits,findPlace,featured,places,type Spot} from './places'
 import {type District,query,convert,square,origin,bbox} from './geo'
@@ -269,6 +270,14 @@ export function mount(ui:Hud){
     if(s.fountain){
      s.fountain.on=!s.fountain.on
      if(s.fountain.on){badge('plaza','音乐喷泉已开启')}else ui.message('喷泉已关闭')
+    }
+    break
+   case 'arcade':
+    if(w.rainLights){
+     const mode=w.rainLights.value=(w.rainLights.value+1)%shows.length
+     w.yaw=0;w.pitch=w.avatar?.353:.56
+     if(mode!==3){w.audio.tone(7+mode*2);w.audio.tone(11+mode,1.42,.21,.055,true)}
+     badge(o.id,mode===3?'灯光秀已关闭':'星光雨廊 · '+shows[mode])
     }
     break
    case 'court':
