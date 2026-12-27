@@ -4,6 +4,7 @@
  "scripts":{
  "dev":"vite --host 127.0.0.1 --port 5197",
  "build":"tsc --noEmit && vite build",
+ "pages":"npm run build && node scripts/publish.mjs",
  "preview":"vite preview --host 127.0.0.1 --port 4197",
  "test":"node --import tsx --test tests/*.test.ts",
  "e2e":"playwright test",
