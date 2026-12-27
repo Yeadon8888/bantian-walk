@@ -25,6 +25,7 @@ export function rect(x:number,z:number,w:number,d:number,turn=0){
  return [[-1,-1],[-1,1],[1,1],[1,-1]].map(([i,j]):Point=>[x+(c*i*w+s*j*d)/2,z+(c*j*d-s*i*w)/2])
 }
 interface Solid{p:Point[];h:number;b:ReturnType<typeof extent>;name:string}
+import {bankCollision} from './waterside'
 const cell=18
 const hash=(x:number,z:number)=>Math.floor(x/cell)*10000+Math.floor(z/cell)
 export class Space{
@@ -117,6 +118,7 @@ export function makeSpace(map:District,bantian:boolean){
   }
   if(w.t.natural==='water')s.add(w.pts,.1,'水岸')
  }
+ if(bantian)bankCollision(s)
  if(bantian)s.add(Array.from({length:72},(_,i)=>hallEdge(i*Math.PI/36,.91)),37,'文化艺术中心')
  return s
 }

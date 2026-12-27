@@ -1,3 +1,6 @@
+import {portalBarriers} from './portico'
+import {Court} from './court'
+import {readyMaps} from './materials'
 import {Street} from './street'
 import {places,spawn} from './places'
 import {plan} from './nav'
@@ -17,11 +20,13 @@ const url=new URLSearchParams(location.search)
 const bt=!url.has('dubai'), map=await fetch('./data/'+(bt?'bantian':'dubai')+'.json').then(r=>r.json())
 const sky=new Weather(scene,r,!bt);sky.set(Number(url.get('mode')||0),true)
 const city=group(scene),b=new Batch(city),space=makeSpace(map,bt)
-architecture(city,b,map,bt,sky)
-const roads=ground(city,b,map,bt,sky);const garden=gardens(city,b,space,map,bt,roads)
+const portals=architecture(city,b,map,bt,sky);if(bt)portalBarriers(space);portals?.update(1.36)
+const {roadList:roads,pool}=ground(city,b,map,bt,sky);const garden=gardens(city,b,space,map,bt,roads)
 const area=bt?'bantian':'dubai'
 const street=new Street(city,b,space,map,area,garden);street.update(3,.4,spawn[area],sky)
 if(street.fountain)street.fountain.on=true
+const court=bt?new Court(city,b):null
+for(const tk of street.tokens)tk.visible=false
 b.flush()
 if(url.has('audit')){
  let pos=spawn[area]
@@ -37,6 +42,6 @@ sky.update(3,1,camera,v(point[0],0,point[2]))
 const doll=new Doll(scene,Number(url.get("suit")||0))
 doll.root.position.set(0,.089,153.8);doll.root.rotation.y=Number(url.get('angle')||0)
 doll.pose(4.1,0,url.get('pose') as Pose,0)
-r.render(scene,camera)
+garden.grove.update(camera.position);await readyMaps();sky.bake(bt?[0,17,64]:[-45,20,94]);pool.update(camera,3);r.render(scene,camera)
 console.log('frame',r.info.render.calls,r.info.render.triangles,space.solids.length)
 document.body.dataset.ready='1'

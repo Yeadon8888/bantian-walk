@@ -4,74 +4,31 @@ import {Batch,Surfaces,makeMesh,ink,staticMat,shine,bloom,tau,type V3} from './k
 import {Space,dist,interpolate,inside,closest,rect,mix} from './space'
 import {offset} from './ground'
 
-const palettes=[
- [0x216954,0x268156,0x5fa744,0x8cbf46,0xb3d64d],
- [0x1d604b,0x277b54,0x429657,0x60b354,0x91cc63],
- [0x337a44,0x5f9a39,0x84b431,0xa3c843,0xcddc6a],
- [0x864461,0xc95481,0xeb7199,0xff9caa,0xffbec7],
- [0xb46b2b,0xe99833,0xffb236,0xffcb58,0xffdf86]
-]
-function frond(){
- const g=new T.BufferGeometry(),pos:number[]=[],c:number[]=[],ix:number[]=[]
- for(let i=0;i<13;i++){
-  const t=i/12,y=Math.sin(Math.PI*t*.87)*.47-.44*t*t
-  const scale=Math.sqrt(Math.sin(Math.PI*t))*.164
-  for(let j=-1;j<=1;j++){
-   pos.push(t,y-Math.abs(j)*scale*.51,j*scale)
-   const l=j===0?1:.79
-   c.push(l,l,l)
-   if(i&&j>-1){const a=i*3+j+1;ix.push(a-4,a-1,a,a-4,a,a-3)}
-  }
- }
- g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(ix);g.computeVertexNormals()
- return g
-}
-const palmLeaf=frond()
-const leafMat=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})
+import {Grove} from './foliage'
+const leafTints=[0x66963c,0x407e43,0x8aa73e,0x536e2d,0x737f34,0x428344,0x638c39,0x729646,0x5c8531]
 export class Garden{
+ grove:Grove
  rand=random(589210)
  taken:Point[]=[]
- constructor(public b:Batch,public s:Space){}
+ constructor(public b:Batch,public s:Space){this.grove=new Grove(b.parent)}
  palm(x:number,z:number,H=8){
   const {b,s,rand:r}=this
   if(s.hit(x,z,.78))return
   const y=H*(r()*.28+.84),angle=r()*tau
   this.taken.push([x,z]);s.circle(x,z,.26,y,'棕榈树')
-  const dx=Math.cos(angle)*.32,dz=Math.sin(angle)*.32
-  b.bar(0x815845,[x,0,z],[x+dx,y,z+dz],.47,'trunk')
-  for(let j=1;j<=6;j++)b.post(0x88684d,x+dx*j/7,y*j/7,z+dz*j/7,.255-j*.008,.115)
-  b.post(0x54722c,x+dx,y-.31,z+dz,.259,1.26)
-  for(let j=0;j<15;j++){
-   const k=j/14,t=angle+j*2.399,m=(2.75+r()*.77)*(1.05-k*.29)*(H/8)**.33
-   const c=palettes[j%2][j<5?1:j<9?2:j<13?3:4]
-   b.shape(palmLeaf,c,x+dx,y+k*.41,z+dz,m,m*(1+r()*.43),m,.05,t,(k-.43)*1.2,leafMat)
-   if(j<4)b.shape('pebble',0xab812f,x+dx+.22*Math.cos(t),y-.17,z+dz+.21*Math.sin(t),.37,.45,.37)
-  }
-  b.ao(x,z,4)
+  const sc=.83+r()*.38
+  this.grove.plant(1,x,0,z,angle,sc,y/7.6,sc,leafTints[r()>.47?1:5])
+  b.ao(x,z,5)
  }
  tree(x:number,z:number,H=6,tone=-1,solid=true){
   const {b,rand:r,s}=this
   if(s.hit(x,z,.6))return
   if(solid)s.circle(x,z,H*.034,H,'行道树')
   this.taken.push([x,z])
-  const h=H*(.9+r()*.23),p=palettes[tone<0?Math.floor(r()*3):tone],wide=h*(.34+.12*r())
-  const off=r()*tau
-  b.shape('trunk',0x70523b,x,h*.287,z,h*.065,h*.58,h*.062)
-  b.post(0xd9dac8,x,.63,z,h*.034,.94)
-  for(let j=0;j<6;j++){
-   const a=off+j*2.4,k=r()*.21+.35
-   const u=x+Math.cos(a)*wide*k,w=z+Math.sin(a)*wide*k
-   const y=h*(.62+r()*.15)
-   if(j<4)b.bar(0x644539,[x,h*.335,z],[u,y,w],h*.04,'trunk')
-   const rad=wide*(.88+r()*.59)
-   b.shape('pebble',p[1+(j%3)],u,y,w,rad,.84*rad,rad*1.05,.14*r(),a,0,bloom)
-   if(j<4){
-    const rad2=rad*.69
-    b.shape('pebble',p[3+j%2],u+.11,y+rad*.254,w-.2,rad2,rad2*.82,rad2,.2,a,0,bloom)
-   }
-  }
-  b.shape('pebble',p[3],x,h*.88,z,wide*1.42,wide*.88,wide*1.33,.25,off,.2,bloom)
-  b.ao(x,z,wide*3.4,wide*3.4)
+  const h=H*(.95+r()*.24),wide=h*(.91+.21*r())/7
+  this.grove.plant(0,x,0,z,r()*tau,wide,h/7,wide,leafTints[tone<0?Math.floor(r()*leafTints.length):tone],
+    tone===3?0xfa4924:tone===4?0xff9923:undefined)
+  b.ao(x,z,h*1.45,h*1.45)
  }
  bed(x:number,z:number,w:number,d:number,flowers=false,solid=true){
   const {b,rand:r}=this
@@ -84,12 +41,9 @@ export class Garden{
   for(let i=0;i<n;i++){
    const v=(i+.5)/n-.5
    const xx=x+(w>d?v*(w-.44):0),zz=z+(d>=w?v*(d-.44):0)
-   const a=.71+r()*.46
-   b.shape('pebble',palettes[i%2][1+i%3],xx,.78,zz,w>d?1.44:w-.21,a,d>=w?1.43:d-.21,0,r()*.14,0,bloom)
-   if(flowers)for(let k=0;k<6;k++){
-    const p=xx+(r()-.5)*.96,q=zz+(r()-.5)*.96
-    b.shape('cluster',[0xf75673,0xff8f67,0xf7d844,0xfff5dc][(i%4+k%2)%4],p,.744+.41*a+r()*.21,q,.19,.17,.215,.31,r()*tau,.42,bloom)
-   }
+   const a=.81+r()*.27
+   this.grove.plant(2,xx,.63,zz,tau*r(),1.15,a,1.22,leafTints[Math.floor(r()*3)])
+   if(flowers)this.grove.plant(2,xx,.676+a*.28,zz,tau*r(),.85,.75*a,.93,[0xe94353,0xb62849,0xf06424,0xce435b][i%4])
   }
  }
  border(x:number,z:number,n:number,k:number,step=10){
@@ -143,7 +97,7 @@ export function gardens(scene:T.Group,b:Batch,s:Space,map:District,bt:boolean,ro
    }
   }
   garden.border(-37,106,6,2,10)
-  garden.border(39,121,8,1,11)
+  garden.border(39,143,6,1,11)
   for(const z of [92,-31])for(let x=-124;x<130;x+=13)if(Math.abs(x)>27&&!s.hit(x,z,1.3))garden.tree(x,z,7.7,x>80?4:-1)
   for(let x=-127;x<=103;x+=12)if(Math.abs(x)>15&&Math.abs(x+84)>7)garden.palm(x,208,7.6)
   for(let i=0;i<=4;i++)garden.tree(-116+i*13.5,198,6,i%2===0?3:0)
@@ -174,15 +128,10 @@ export function gardens(scene:T.Group,b:Batch,s:Space,map:District,bt:boolean,ro
  const farTree=(x:number,z:number,scale:number,road=true)=>{
   if(x<xmin||z<zmin||x>xmax||z>zmax||s.hit(x,z,.76)||road&&onRoad(x,z))return
   const h=scale*(.73+r()*.52),w=h*(.63+r()*.41)
-  far.shape('leaf',0x685343,x,h*.29,z,h*.116,h*.84,h*.11,0,0,0,bloom,false)
-  const j=r()
-  const pal=!bt?1:j<.25?2:r()>.6?0:1
-  far.shape('cluster',palettes[pal][1+Math.floor(r()*3)],x,h*.71,z,w,h*.84,w*.93,.35,r()*tau,0,bloom,false)
-  if(Math.abs(x)<540&&Math.abs(z)<470){
-   far.shape('cluster',palettes[pal][2],x+w*.25,h*.72,z-w*.15,w*.81,h*.72,w*.8,.25,r()*tau,.2,bloom,false)
-   if(Math.abs(x)<380&&Math.abs(z)<335)s.circle(x,z,.17,h,'行道树')
-  }
-  far.ao(x,z,w*1.52,w*1.62)
+  const dye=leafTints[Math.floor(r()*leafTints.length)]
+  garden.grove.plant(0,x,0,z,tau*r(),w/6.4,h/7,w/6.4,dye,r()<.076?0xfa571e:undefined)
+  if(Math.abs(x)<395&&Math.abs(z)<378)s.circle(x,z,.189,h,'行道树')
+  far.ao(x,z,w*1.65,w*1.73)
  }
  for(const f of roads){
   const w=roadWidth(f.t)
@@ -204,7 +153,7 @@ export function gardens(scene:T.Group,b:Batch,s:Space,map:District,bt:boolean,ro
   if(!thicket&&r()<.44)continue
   farTree(x,z,(thicket?12:5)+r()*(thicket?12:5))
  }
- if(bt)for(let i=0;i<1000;i++){
+ if(bt)for(let i=0;i<1400;i++){
   const x=144+r()*557,z=190+r()*338
   if(x<185&&z<350)continue
   farTree(x,z,4+r()*9)

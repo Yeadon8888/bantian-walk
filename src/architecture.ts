@@ -1,3 +1,4 @@
+import {Porticos} from './portico'
 import * as T from 'three'
 import {type Point,type District,extent,outline,random,building,twinIds} from './geo'
 import {Batch,makeMesh,Surfaces,tau,ink,shine,v,type V3,sign} from './kit'
@@ -5,6 +6,7 @@ import {clamp,dist,hallEdge,mix,theatre,angleDiff} from './space'
 import {common,type Weather} from './sky'
 
 const surfaceCode=common+`
+uniform samplerCube cityView;
 varying vec3 wn;
 varying vec3 wp;
 varying vec2 st;
@@ -22,7 +24,9 @@ vec3 city(vec3 refl,float seed){
  c=mix(c,mix(vec3(.21,.343,.453),vec3(.48,.58,.691),hash(vec2(tower,1.5)))*(.81+.34*blob),fence*.62);
  c+=vec3(1.,.95,.777)*pow(sat(dot(refl,sunshine)),21.)*.89;
  c+=dusk*vec3(.41,.084,-.058)*sat(.94-abs(refl.y));
- return c;
+ vec3 image=skyColor(refl);
+ float above=smoothstep(-.18,.28,refl.y);
+ return mix(c*vec3(.83,.918,.934),image,above*.89);
 }
 void main(){
  float kind=info.x;
@@ -53,41 +57,58 @@ void main(){
  float activeRoom=smoothstep(.49,.76,unit);
  float dots=1.-smoothstep(.23,.58,fwidth(lattice.x)+.42*fwidth(lattice.y));
  vec3 glaze=city(R,seed);
+ // Glass panes differ by a few milliradians along the mullions.
+ vec3 dRefl=normalize(vec3(R.x,R.y+(wp.y-15.)*.0037,R.z)+vec3(.008*(h-.5),.007*(unit-.5),.0));
+ vec4 probe=textureCube(cityView,dRefl,clamp(log2(max(distanceToCam,12.)*.0075),.0,1.45));
+ vec3 viewed=sRGBTransferOETF(probe).rgb;
+ float probeMix=step(.005,probe.r+probe.g+probe.b);
+ viewed*=.96+.03*h;
+ glaze=mix(glaze,viewed,probeMix*(twin?.82:.69));
  vec3 color;
  if(office){
-  vec3 tint=mix(vec3(.33,.606,.676),vec3(.609,.701,.928),hash(vec2(seed,1.)));
-  if(twin) tint=vec3(.489,.613,.80);
+  vec3 tint=mix(vec3(.215,.424,.497),vec3(.445,.548,.637),hash(vec2(seed,1.)));
+  if(H<100.) tint=mix(tint,vec3(.399,.431,.434),.53);
+  if(twin) tint=vec3(.523,.617,.688);
   color=glaze*(tint+.27);
-  if(twin) color=mix(color,vec3(.074,.194,.344),.26);
+  if(twin) color=mix(color,vec3(.016,.064,.097),.259);
   color= mix(color,vec3(.03,.105,.23)+glaze*.137,night);
   float drapes=step(.81,h)*step(.45,fp.y)+step(.82,unit)*.44;
-  color+=(h-.54)*.115*dots+drapes*vec3(.14,.118,.092)*dots;
+  color+=(h-.55)*.082*dots+drapes*vec3(.079,.074,.066)*dots;
+  float vert=min(fp.x,1.-fp.x);
+  float slit=1.-smoothstep(.013,.027+fwidth(lattice.x)*.52,vert);
+  float ceiling=smoothstep(.44,.9,fp.y)*step(.05,unit);
+  color*=1.-ceiling*dots*.145;
+  color*=.985-.156*step(.97,fp.y)*dots;
+  color+=step(.968,fp.y)*vec3(.44,.38,.26)*dots*night;
   vec3 warm=mix(vec3(1.,.603,.263),vec3(.991,.968,.802),h);
   color=mix(color,warm,(.08+night*.78)*activeRoom*(.49+.51*dots)*step(.08,fp.y));
   float spandrel=1.-smoothstep(.08,.125,fp.y);
   color*=1.-spandrel*.36;
-  color*=1.-(1.-smoothstep(.013,.026,min(fp.x,1.-fp.x)))*dots*.41;
+  color*=1.-slit*dots*.61;
   color+=.025*step(.972,fp.x)*dots;
   color=mix(color,glaze*tint*.86,dots*.08*(1.-night));
   color=mix(color,skyColor(R),.14*fres);
   if(twin){
-   float a=.10+.069*(1.+wave);
+   float a=.116+.093*(1.+wave);
    float band=1.-smoothstep(a-.014,a+.014,fp.y);
-   vec3 rim=mix(vec3(.83,.893,.937),vec3(.39,.48,.582),smoothstep(0.,a,fp.y));
+   vec3 rim=mix(vec3(.92,.947,.982),vec3(.329,.397,.453),smoothstep(.011,a,fp.y));
    rim+=.2*pow(sat(dot(R,sunshine)),7.);
    rim=mix(rim,vec3(.13,.23,.434)+vec3(.97,.72,.415)*smoothstep(.55,.89,wave)*.72,night);
    color=mix(color,rim,band*.94);
    color+=vec3(.16,.18,.19)*smoothstep(.962,.995,fp.y);
    color+=vec3(1.,.875,.628)*smoothstep(.975,1.,fp.y)*night*.6;
    if(y<9.9)color=mix(color*.67,vec3(.97,.788,.527),night*.33);
-   color*=1.-.39*step(.947,fract((y-2.)/77.))*step(16.,y);
+   color*=1.-.49*step(.947,fract((y-2.)/77.))*step(16.,y);
+   color*=1.-.22*smoothstep(.73,.98,fp.y)*dots;
+   color+=pow(sat(dot(R,sunshine)),50.)*vec3(.69,.673,.49)*(1.-night);
+   color+=vec3(1.,.732,.495)*.26*pow(sat(dot(R,sunshine)),8.)*dusk;
   }else{
    float metal=step(.931,fp.y)*step(.43,fract(seed*8.22));
    color=mix(color,mix(vec3(.68,.747,.788),vec3(.07,.109,.199),night),metal*.84);
   }
  }else{
-  vec3 walls=mix(vec3(.795,.753,.68),vec3(.946,.933,.891),hash(vec2(seed,.2)));
-  if(kind<3.5)walls=mix(walls,vec3(.693,.477,.372),step(.82,fract((lattice.x+.22)*.295))*.95);
+  vec3 walls=mix(vec3(.644,.581,.516),vec3(.876,.844,.791),hash(vec2(seed,.2)));
+  if(kind<3.5)walls=mix(walls,vec3(.476,.324,.249),step(.69,fract((lattice.x+.22)*.295))*.95);
   if(kind>3.5)walls=mix(walls,vec3(.879,.687,.596),hash(vec2(seed,.62))*.51);
   if(retail)walls=vec3(.70,.718,.71);
   color=walls*light*mix(1.,.32,night);
@@ -96,8 +117,18 @@ void main(){
   wnd=mix(wnd,mix(vec3(1.,.645,.27),vec3(1.,.91,.67),h),(.076+night*.9)*activeRoom);
   wnd*=.75+step(.034,mid.x)*.25;
   wnd*=.794+step(fp.y,.69)*.206;
-  if(kind<3.5 && mod(floor(lattice.x),4.)<1.5)wnd*=.65;
-  color=mix(color,wnd,glass*(.52+.42*dots));
+  if(kind<3.5){
+    if(mod(floor(lattice.x),4.)<1.5)wnd*=.47;
+    float strip=step(.36,mid.x);
+    float shade=smoothstep(.415,.5,mid.y);
+    color*=1.-.18*shade;
+    color*=.73+.24*strip;
+    if(y<6.)color*=.59;
+    float balcony=1.-smoothstep(.018,.052,abs(fp.y-.37));
+    wnd*=.52+.48*smoothstep(.4,.72,fp.y);
+    wnd+=balcony*.183;
+   }
+  color=mix(color,wnd,glass*(.61+.38*dots));
   color=mix(color,(walls*.715+.07)*mix(1.,.44,night),.49*(1.-dots));
   color*=1.-(1.-smoothstep(.0,.12,fp.y))*.19*dots;
   if(y<3.7)color=mix(color,glaze*.34+vec3(.079,.089,.128),.58);
@@ -105,7 +136,7 @@ void main(){
  color*=.80+.20*smoothstep(0.,7.,y);
  color*=mix(light,1.,office?.54:.9);
  color+=vec3(.17,.035,-.07)*dusk*sun;
- gl_FragColor=vec4(mix(color,haze,distanceFog(distanceToCam)),1.);
+ gl_FragColor=outputColor(mix(color,haze,distanceFog(distanceToCam)));
 }`
 
 function facadeMaterial(env:Weather){
@@ -189,16 +220,6 @@ function glassTower(x:number,z:number,walls:Surfaces,bands:Surfaces,b:Batch,dir:
   const a=i/20*tau,[u,w]=twinPoint(x,z,0,a,.02)
   b.post(0xb6c6d2,u,5,w,.42,10,shine)
  }
- const k=dir===1?'E':'W'
- b.soft(0xd8e0df,x,6.2,z+33.24,21,.76,11)
- b.box(0x314760,x,5.86,z+33.24,20,.2,10.8)
- for(const d of [-1,1]){
-  b.post(0xaec0c7,x+d*8.15,3.1,z+36.8,.25,6)
-  b.box(0x243f53,x+d*5,2.56,z+32.1,5,5.16,1)
- }
- b.box(0x5a7a88,x,2.82,z+32.78,6,5.72,.34)
- for(let i=-2;i<=2;i++)b.box(0xe2ded3,x+i*1.38,2.65,z+33,.07,5.3,.095)
- sign(scene,dir===1?'星河双子塔 · 东座':'星河双子塔 · 西座',[x,5.98,z+38.78],13,1.46,'#183c51','#ffe4b0',0,'GALAXY   /   TOWER  '+k,'#d3b683')
  b.ao(x,z,98,92)
 }
 export function artCenter(scene:T.Group,b:Batch){
@@ -230,10 +251,6 @@ export function artCenter(scene:T.Group,b:Batch){
   const a=j/54*tau,[u,w]=hallEdge(a,.89)
   b.post(0xacc8d0,u,14,w,.19,28,shine)
  }
- b.soft(0xfaf2db,x+3,5.86,z-33,23,.72,14)
- b.box(0x233553,x+3,2.96,z-30.8,15,5.75,1)
- for(let i=-4;i<=4;i++)b.box(0xb9e1e8,x+3+i*1.48,2.4,z-31.38,1.39,4.8,.06)
- sign(scene,'星河文化艺术中心',[x+3,5.8,z-40.12],17,1.84,'#112947','#ffdfac',Math.PI,'GALAXY   CULTURAL   ARTS   CENTER','#e69155')
  b.ao(x,z,116,107)
  return glass
 }
@@ -282,6 +299,7 @@ export function architecture(scene:T.Group,b:Batch,map:District,bt:boolean,env:W
   if(bt&&x>0&&z>0&&h>47)continue
   fill([[x-w/2,z-d/2],[x+w/2,z-d/2],[x+w/2,z+d/2],[x-w/2,z+d/2]],h,rand()>.4?2:3,i*.28)
  }
- makeMesh(scene,walls.build(),facade)
- makeMesh(scene,roof.build(),roofs)
+ makeMesh(scene,walls.build(),facade).layers.enable(2)
+ makeMesh(scene,roof.build(),roofs).layers.enable(2)
+ return bt?new Porticos(scene,b):undefined
 }

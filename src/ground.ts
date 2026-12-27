@@ -3,65 +3,44 @@ import {type District,type Feature,type Point,outline,roadWidth,random} from './
 import {Batch,Surfaces,makeMesh,texture,ink,staticMat,tau} from './kit'
 import {dist,interpolate,rect,ring,Space,mix} from './space'
 import {common,type Weather} from './sky'
+import {materialMap} from './materials'
 
 function tileSet(type:'stone'|'grass'|'road'|'deck'){
+ if(type!=='deck'){
+  const cfg:Record<string,[string,number,number,number,number]>={
+   stone:['concrete_pavement',.264,2.08,2.265,2.59],
+   grass:['grass_ground',.153,.78,1.55,.84],
+   road:['clean_asphalt',.235,1.37,1.405,1.55]
+  }
+  const [name,scale,r,g,b]=cfg[type]
+  const m=new T.MeshLambertMaterial({map:materialMap(name,scale),vertexColors:true,side:T.DoubleSide,color:new T.Color().setRGB(r,g,b)})
+  m.onBeforeCompile=shader=>{
+   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',
+   '#include <map_fragment>\nfloat variation=texture2D(map,vMapUv*.115).g; diffuseColor.rgb*=.82+.23*smoothstep(.019,.46,variation);')
+  }
+  return m
+ }
  const r=random(867)
  const tex=texture(512,512,(g,W,H)=>{
-  g.fillStyle=type==='grass'?'#85b961':type==='stone'?'#929891':type==='deck'?'#7b4d32':'#4b5662'
-  g.fillRect(0,0,W,H)
-  if(type==='stone'||type==='deck'){
-   const deck=type==='deck',w=deck?256:128,h=deck?32:64
-   for(let j=0;j<512;j+=h){
-    for(let i=-w;i<512;i+=w){
-     let a=i+(Math.floor(j/h)%2)*w*.5
-     const L=deck?60+r()*10:77+r()*6
-     g.fillStyle=deck?'hsl(30 44% '+L+'%)':'hsl('+(35+r()*12)+' 9% '+L+'%)'
-     g.fillRect(a+1,j+1,w-2,h-2)
-     g.fillStyle='#ffffff66';g.fillRect(a+1,j+1,w-2,1)
-     g.fillStyle='#232b341f';g.fillRect(a+1,j+h-2,w-2,1)
-     if(deck)for(let k=0;k<8;k++){
-      g.fillStyle='#6d342321';g.fillRect(a+1+r()*40,j+1+r()*(h-3),r()*194,r()*2+.3)
-     }
+  g.fillStyle='#5b493e';g.fillRect(0,0,W,H)
+  for(let j=0;j<512;j+=32)for(let i=-256;i<512;i+=256){
+    const a=i+(j/32%2)*128
+    g.fillStyle='hsl(27 38% '+(48+r()*16)+'%)'
+    g.fillRect(a+1,j+1,254,30)
+    g.fillStyle='#ffffff66';g.fillRect(a+1,j+1,254,1)
+    for(let k=0;k<38;k++){
+     g.fillStyle='#6d342321';g.fillRect(a+1+r()*40,j+1+r()*29,r()*194,r()*1.4+.2)
     }
-   }
-  }else if(type==='grass'){
-   for(let i=0;i<6200;i++){
-    const x=r()*W,y=r()*H
-    g.fillStyle=r()>.47?'#42895022':'#d2df6733';g.beginPath();g.ellipse(x,y,2+r()*14,1+r()*5,r()*3,0,tau);g.fill()
-   }
+    for(const k of [7,248])for(const z of [6,22]){
+     g.fillStyle='#683520';g.fillRect(a+k,j+z,2,2)
+    }
   }
-  const im=g.getImageData(0,0,W,H),pixels=im.data
-  for(let i=0;i<pixels.length;i+=4){
-   const t=(r()-.5)*(type==='stone'?14:type==='road'?26:22)
-   pixels[i]+=t;pixels[i+1]+=t;pixels[i+2]+=t
-  }
-  g.putImageData(im,0,0)
  })
  tex.wrapS=tex.wrapT=T.RepeatWrapping
- tex.repeat.setScalar(type==='stone'?.143:type==='deck'?.248:.105)
- const m=new T.MeshLambertMaterial({map:tex,vertexColors:true,side:T.DoubleSide})
- return m
+ tex.repeat.setScalar(.237)
+ return new T.MeshLambertMaterial({map:tex,vertexColors:true,side:T.DoubleSide})
 }
-function waterMat(env:Weather){
- return new T.ShaderMaterial({uniforms:env.u,side:T.DoubleSide,vertexShader:`varying vec3 p;
- void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:common+`
- varying vec3 p;
- void main(){
-  vec2 q=p.xz;
-  vec3 v=normalize(cameraPosition-p);
-  float a=value(q*.51+vec2(.2,-.3)*clockT)+value(q*vec2(.75,3.5)+.28*clockT)*.48;
-  float b=value(q*vec2(1.,3.)*.54+clockT*.24);
-  vec3 n=normalize(vec3((b-.5)*.229,1.,(a-.71)*.21));
-  vec3 re=reflect(-v,n);
-  vec3 base=mix(vec3(.027,.485,.526),vec3(.09,.692,.735),sat(.44*a+.52*b));
-  vec3 c=mix(base,skyColor(re),.24+.55*pow(1.-sat(dot(v,n)),3.));
-  c=mix(c,vec3(.025,.116,.211)+vec3(.061,.146,.233)*b,night);
-  c+=vec3(1.,.837,.491)*pow(sat(dot(re,sunshine)),44.)*(1.-night);
-  c+=vec3(.72,.96,1.)*smoothstep(1.19,1.405,a)*.64;
-  c+=vec3(.96,.78,.43)*night*smoothstep(.61,.94,b)*smoothstep(.63,.92,value(vec2(q.x*.33,q.y*.07)));
-  gl_FragColor=vec4(mix(c,haze,distanceFog(length(cameraPosition-p))),1.);
- }`})
-}
+import {Water} from './water'
 function path(geom:Surfaces,a:Point,b:Point,width:number,y:number,c:number,cap=.01){
  const l=dist(a,b)
  if(l<.05)return
@@ -72,7 +51,7 @@ export function offset(a:Point,b:Point,d:number,t:number):Point{
  return [x-(b[1]-a[1])*d/l,z+(b[0]-a[0])*d/l]
 }
 export function ground(scene:T.Group,b:Batch,map:District,bt:boolean,env:Weather){
- const grass=new Surfaces(),paving=new Surfaces(),roads=new Surfaces(),pool=new Surfaces(),varnish=new Surfaces(),deck=new Surfaces()
+ const grass=new Surfaces(),paving=new Surfaces(),roads=new Surfaces(),pool=new Water(env),varnish=new Surfaces(),deck=new Surfaces()
  grass.horizontal(rect(0,0,5200,5200),-.044,bt?0xcadec0:0xffe8bf)
  if(!bt)paving.horizontal(rect(0,0,2800,2800),-.04,0xffedcd)
  const light=0xf3f1e4
@@ -81,7 +60,7 @@ export function ground(scene:T.Group,b:Batch,map:District,bt:boolean,env:Weather
  const grassTile=tileSet('grass')
  for(const f of map.ways){
   const t=f.t,pts=outline(f.pts)
-  if(t.natural==='water'&&pts.length>=3){pool.horizontal(pts,.022,0xffffff);continue}
+  if(t.natural==='water'&&pts.length>=3){pool.add(pts,.066-0.032);continue}
   if(pts.length>2){
    if(t.landuse==='residential'||t.landuse==='industrial'||t.landuse==='education'||t.landuse==='commercial') paving.horizontal(pts,-.029+(f.id%29)*.0002,t.landuse==='industrial'?0xcccbc7:0xe4e5df)
    if(t.natural==='wood'||t.leisure==='park'||t.landuse==='grass'||t.leisure==='garden')grass.horizontal(pts,-.005,0x77b090)
@@ -140,14 +119,15 @@ export function ground(scene:T.Group,b:Batch,map:District,bt:boolean,env:Weather
   for(const [x,z,w,d] of [[-41,85,63,14],[33,84,49,14],[-104,105,65,12],[34,132,34,14],[23,11,6,31],[-23,11,6,31]]){
    paving.horizontal(rect(x,z,w,d),.019,0xe4dacc)
   }
-  for(const [x,z,w,d] of [[-114,22,39,120],[113,18,28,125],[-67,-52,82,22],[67,-52,82,22],[-49,65,42,18],[50,64,47,19],[-39,131,19,60],[88,113,62,21],[41,176,25,58],[-87,200,77,18],[-5,-39,20,32]]){
+  for(const [x,z,w,d] of [[-114,22,39,120],[113,18,28,125],[-67,-52,82,22],[67,-52,82,22],[-49,65,42,18],[50,64,47,19],[-39,131,19,60],[41,176,25,58],[-87,200,77,18],[-5,-39,20,32]]){
    grass.horizontal(rect(x,z,w,d),.032,0xcce9af)
   }
   cross(-148,110,11.7,.017);cross(-149,8,11.4,.01);cross(-148,211,11.4,0)
   cross(2,223.5,8.4,Math.PI/2);cross(126,223,9,Math.PI/2);cross(-4,-81,14.5,Math.PI/2)
   // Pocket boardwalk set back from the actual Yabao shoreline.
-  path(deck,[141,336],[163,306],11,.073,0xffffff)
-  path(deck,[163,306],[171,274],11,.073,0xffffff)
+  path(deck,[141,336],[163,306],11,.073,0xffffff,3.4)
+  deck.horizontal(ring(163,306,5.47,5.47,24),.073,0xffffff)
+  path(deck,[163,306],[171,274],11,.073,0xffffff,3.5)
   path(paving,[132,239],[168,290],5.5,.015,0xe4cba3)
   path(paving,[132,239],[123,224],5.5,.016,0xe4cba3)
   for(const [ax,az,bx,bz] of [[146,339,168,309],[168,309,176,274]]){
@@ -165,11 +145,11 @@ export function ground(scene:T.Group,b:Batch,map:District,bt:boolean,env:Weather
  }else{
   for(const f of map.ways)if(f.t.highway==='pedestrian'&&f.pts.length>=4&&dist(f.pts[0],f.pts.at(-1)!)<.05)paving.horizontal(outline(f.pts),.01,0xffefd8)
  }
- if(grass.pos.length)makeMesh(scene,grass.build(),grassTile,false)
- if(paving.pos.length)makeMesh(scene,paving.build(),tile,false)
- if(roads.pos.length)makeMesh(scene,roads.build(),tileSet('road'),false)
+ if(grass.pos.length)makeMesh(scene,grass.build(),grassTile,false).layers.enable(2)
+ if(paving.pos.length)makeMesh(scene,paving.build(),tile,false).layers.enable(2)
+ if(roads.pos.length)makeMesh(scene,roads.build(),tileSet('road'),false).layers.enable(2)
  if(deck.pos.length)makeMesh(scene,deck.build(),tileSet('deck'),false)
  if(varnish.pos.length)makeMesh(scene,varnish.build(),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),false)
- if(pool.pos.length)makeMesh(scene,pool.build(),waterMat(env),false,false)
- return roadList
+ pool.build(scene,bt)
+ return {roadList,pool}
 }
