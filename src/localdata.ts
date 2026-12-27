@@ -25,7 +25,7 @@ export function goCity(c:City,options:Record<string,string>={}){
  url.search=p.toString();url.hash=''
  location.assign(url.href)
 }
-function checkBounds(m:District){
+export function checkBounds(m:District){
  if(m.v!==1||!m.at||!Number.isFinite(Date.parse(m.at))||!m.ways.length||m.ways.length>4900||m.nodes.length>6800
    ||!m.bounds.every(Number.isFinite)||m.bounds[2]-m.bounds[0]>2400||m.bounds[3]-m.bounds[1]>2200
    ||m.bounds[2]-m.bounds[0]<80||m.bounds[3]-m.bounds[1]<80)throw Error('地图范围超出支持的大小，请换一个中心点。')

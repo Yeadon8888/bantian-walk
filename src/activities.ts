@@ -1,3 +1,4 @@
+import {readSnapshot,maxFileBytes} from './snapshot'
 import {poses,captions} from './portrait'
 import {asset} from './assets'
 import {Hud,el,button,listen,toggle,safe} from './ui'
@@ -125,11 +126,40 @@ export function mount(ui:Hud){
    '<input id="pasteCoords" type="text" autocomplete="off" spellcheck="false" aria-label="经纬度或带坐标的地图链接" placeholder="粘贴经纬度或带坐标的 Google 地图链接">'+
    '<div id="coords"><label>纬度<input id="lat" type="number" step="any" value="'+o.lat.toFixed(6)+'"></label><label>经度<input id="lon" type="number" step="any" value="'+o.lon.toFixed(6)+'"></label></div>'+
    '<button id="nearby" class="local-view" hidden></button>'+
-   '<div class="actions">'+button('build','载入自选街区','map','filled')+'</div>'+
+   '<input type="file" id="snapshotFile" hidden accept=".json,application/json">'+
+   '<div class="actions">'+button('loadSnapshot','导入快照')+button('build','载入自选街区','map','filled')+'</div>'+
    '<div class="linkrow">'+button('refresh','检查坂田地图更新','reset','linkbtn')+(w.override&&w.city==='bantian'?button('original','还原内置地图','','linkbtn'):'')+button('dataInfo','数据来源','info','linkbtn')+'</div><div id="taskMsg" role="status"></div>')
   for(const c of ['bantian','dubai','custom'] as const)listen('city-'+c,()=>c===w.city?ui.close():goCity(c))
   listen('original',()=>{forget('map.bantian');goCity('bantian')})
   listen('dataInfo',about)
+  const fileInput=el('snapshotFile') as HTMLInputElement
+  listen('loadSnapshot',()=>fileInput.click())
+  fileInput.onchange=async()=>{
+   const file=fileInput.files?.[0]
+   if(!file)return
+   fileInput.value=''
+   const status=el('taskMsg')
+   status.textContent='正在本机核对地图、地标和落脚点。'
+   try{
+    if(file.size>maxFileBytes)throw Error('地图文件大于 8 MB。')
+    const source=await file.text()
+    if(!fileInput.isConnected)return
+    const {result,city}=readSnapshot(source)
+    const place=city==='bantian'?'坂田精细场景':'自选街区'
+    const detail=city==='bantian'?'将替换本机的坂田快照，可在地图设置中还原内置版本。':'将替换本机的上次自选街区，按通用规则生成场景。'
+    ui.dialog('snapshot','打开地图快照',
+     '<h3>'+place+'</h3><p>'+result.at.replace('T',' ').slice(0,16)+' UTC · '+result.ways.length+' 个地物<br>中心点 '+result.origin.lat.toFixed(6)+'，'+result.origin.lon.toFixed(6)+'</p>'+
+     '<p>'+detail+'文件只在本机读取。</p><p id="saveMessage" role="status"></p>'+
+     '<div class="actions">'+button('keepMap','返回','back')+button('openSnapshot','载入快照','map','filled')+'</div>')
+    listen('keepMap',mapOptions)
+    listen('openSnapshot',()=>{
+      if(save('map.'+city,result))goCity(city)
+      else el('saveMessage').textContent='浏览器没有足够的存储空间，已保留原地图。'
+    })
+   }catch(e){
+    status.textContent=e instanceof Error&&/[\u4e00-\u9fff]/.test(e.message)?e.message:'无法读取快照，请选择本游戏导出的地图。'
+   }
+  }
   const address=el('pasteCoords') as HTMLInputElement
   const nearby=el('nearby') as HTMLButtonElement
   const latField=el('lat') as HTMLInputElement,lonField=el('lon') as HTMLInputElement
@@ -169,7 +199,8 @@ export function mount(ui:Hud){
    }
    const lat=(el('lat') as HTMLInputElement).valueAsNumber,lon=(el('lon') as HTMLInputElement).valueAsNumber
    const btn=el('build') as HTMLButtonElement,btn2=el('refresh') as HTMLButtonElement
-   btn.disabled=btn2.disabled=true
+   const offline=el('loadSnapshot') as HTMLButtonElement
+   btn.disabled=btn2.disabled=offline.disabled=true
    loc.textContent='正在读取 OpenStreetMap，关闭此窗口可取消。'
    const limit=window.setTimeout(()=>abort.abort(),49000)
    try{
@@ -188,7 +219,7 @@ export function mount(ui:Hud){
     loc.textContent=abort.signal.aborted?'查询超时，已保留当前地图。':/[\u4e00-\u9fff]/.test(msg)?msg:'公共地图服务目前没有响应，已保留当前地图。'
    }finally{
     clearTimeout(limit)
-    btn.disabled=btn2.disabled=false
+    btn.disabled=btn2.disabled=offline.disabled=false
    }
   }
   listen('build',()=>fetchOne(true));listen('refresh',()=>fetchOne(false))
