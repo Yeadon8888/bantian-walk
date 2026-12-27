@@ -1,3 +1,4 @@
+import {portraitCamera,type Snap} from './portrait'
 import {inDeck,deckLevel} from './shore'
 import * as T from 'three'
 import {type District,type Point,frame,building,extent} from './geo'
@@ -585,12 +586,52 @@ export class World{
   this.renderer.shadowMap.autoUpdate=false
   this.draw()
  }
- /** Render an optical view to the photo buffer, then restore the walking camera. */
- capture(g:CanvasRenderingContext2D,lens?:View){
+ get portrait(){
+  if(this.fly||this.ride||this.seated||this.raceIndex>=0||this.air>.001)return
+  return portraitCamera(this.activeSpace,this.pos,this.yaw,this.camera.aspect)
+ }
+ /** Render a new view of the same 3D scene. No change to the player's position,
+  * the selected costume or the live camera survives the shutter.
+  */
+ capture(g:CanvasRenderingContext2D,lens?:View,pose:Snap='normal'){
   const cam=this.camera
   const position=cam.position.clone(),angle=cam.rotation.clone()
   const {fov,near}=cam
+  const selfie=!lens&&pose!=='normal'?this.portrait:undefined
+  const character=selfie?this.doll:undefined
+  const prev=character&&{
+    at:character.root.position.clone(),turn:character.root.rotation.y,
+    running:character.running,shown:this.avatar&&character.root.visible
+  }
+  const cat=this.street.cat
+  const catYaw=cat?.root.rotation.y??0
+  const hidden=this.street.tokens.map(o=>o.visible)
+  const course=this.street.course
+  const sign=course?.visible
   try{
+   if(selfie&&character){
+    const room=this.room,[x,z]=this.pos
+    const toWorld=(x:number,y:number,z:number)=>room?room.position(x,y,z):v(x,y,z)
+    const y=this.groundHeight
+    const tall=this.camera.aspect<.82
+    const offset=tall?0:.152
+    const canopy=this.lookout?.id==='court'
+    const elevation=canopy?1.369:1.121
+    const yaw=selfie.yaw
+    character.root.visible=true
+    character.root.position.copy(toWorld(x,y,z))
+    character.root.rotation.y=-yaw+(room?.info.angle||0)
+    character.running=0
+    character.pose(pose==='wave'?.15:1.031,0,pose,pose==='cheer'?.205:0,0)
+    cam.position.copy(toWorld(selfie.x,y+1.032,selfie.z))
+    cam.lookAt(toWorld(x+offset*Math.cos(yaw),y+elevation,z+offset*Math.sin(yaw)))
+    if(cat&&!this.room&&dist(this.pos,cat.current)<5.5)cat.root.rotation.y=Math.atan2(selfie.x-cat.current[0],selfie.z-cat.current[1])
+    cam.near=.09;cam.fov=Math.max(selfie.field,canopy?(tall?87:66):55)
+    cam.updateProjectionMatrix();cam.updateMatrixWorld()
+    this.renderer.shadowMap.needsUpdate=true
+   }
+   this.street.tokens.forEach(o=>o.visible=false)
+   if(course)course.visible=false
    if(lens){
     const [x,y,z,u,h,d,field]=lens
     cam.position.set(x,y,z);cam.lookAt(u,h,d)
@@ -600,7 +641,18 @@ export class World{
    this.drawFrame(true)
    g.drawImage(this.canvas,0,0)
   }finally{
-   if(lens){
+   this.street.tokens.forEach((o,i)=>o.visible=hidden[i])
+   if(course&&sign!==undefined)course.visible=sign
+   if(cat)cat.root.rotation.y=catYaw
+   if(character&&prev){
+    character.root.visible=prev.shown
+    character.root.position.copy(prev.at)
+    character.root.rotation.y=prev.turn
+    character.running=prev.running
+    character.pose(this.t,this.speed,this.t<this.poseTill?this.pose:'normal',this.air,0)
+    this.renderer.shadowMap.needsUpdate=true
+   }
+   if(lens||selfie||hidden.includes(true)||sign){
     cam.position.copy(position);cam.rotation.copy(angle)
     cam.fov=fov;cam.near=near
     cam.updateProjectionMatrix();cam.updateMatrixWorld()

@@ -1,3 +1,4 @@
+import type {Snap} from './portrait'
 import {World,clockNames} from './world'
 import {icon} from './icons'
 import {findPlace,featured,places,stationExits,goalRadius,sceneNames,views,race,type Spot,type City,type Zone} from './places'
@@ -30,7 +31,7 @@ export class Hud{
  openMap=()=>{}
  mapOptions=()=>{}
  settings=()=>{}
- photo=(lens='')=>{}
+ photo: (lens?:string,pose?:Snap)=>void=()=>{}
  picker=()=>{}
  interact=(s:Spot)=>{}
  reward=(id:string)=>{}

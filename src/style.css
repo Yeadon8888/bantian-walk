@@ -141,6 +141,7 @@ body.modal .hud{visibility:hidden}
 .go .actions{margin-top:10px}
 .go .actions>*{min-width:0}
 .go .actions button{padding:10px;gap:4px;font-size:13px}
+.photograph .poses button{white-space:nowrap;padding-inline:7px;font-size:13px}
 .photograph .lenses{margin-top:10px}
 .photograph:has(.lenses) img{max-height:49dvh}
 #overlay .photograph{width:min(900px,100%)}

@@ -1,3 +1,4 @@
+import {poses,captions} from './portrait'
 import {asset} from './assets'
 import {Hud,ctrl,el,button,listen,toggle,safe} from './ui'
 import {goCity,getMap,save,forget,load,cities} from './localdata'
@@ -302,13 +303,14 @@ export function mount(ui:Hud){
   }
  }
  let lensEarned=false
- ui.photo=(lens='')=>{
+ ui.photo=(lens='',pose='normal')=>{
   if(ui.mode&&ui.mode!=='photo')return
   if(!ui.mode)lensEarned=false
   const canvas=document.createElement('canvas')
   canvas.width=w.canvas.width;canvas.height=w.canvas.height
   const g=canvas.getContext('2d')!
-  w.capture(g,lenses[lens])
+  const canPose=!lens&&!!w.portrait
+  w.capture(g,lenses[lens],pose)
   const font=Math.max(11,Math.floor(canvas.width*.009))
   g.font=font+'px system-ui';g.textAlign='right';g.textBaseline='bottom'
   g.shadowColor='#000';g.shadowBlur=5;g.fillStyle='white'
@@ -322,9 +324,11 @@ export function mount(ui:Hud){
   ui.dialog('photo',(lens?'观景镜':w.name)+' · '+clockNames[w.sky.mode],
     '<img id="shot" alt="漫游照片" src="'+src+'">'+
     (lens?'<div class="choices lenses">'+targets.map((n,i)=>choice('lens'+i,n,'',n===lens)).join('')+'</div>':'')+
+    (canPose?'<div class="choices lenses poses">'+poses.map((n,i)=>choice('pose-'+n,captions[i],'',pose===n)).join('')+'</div>':'')+
     (lensEarned?'<p class="fine">已获得「'+(isDeck?'云上见':'旅人')+'」印记</p>':'')+
     '<div class="actions">'+button('backPhoto','继续漫游','back')+'<a class="filled" href="'+src+'" download="'+dl+'">'+icon('download',17)+'保存照片</a></div>','photograph')
   if(lens)targets.forEach((n,i)=>listen('lens'+i,()=>ui.photo(n)))
+  if(canPose)poses.forEach(n=>listen('pose-'+n,()=>ui.photo('',n)))
   listen('backPhoto',ui.close)
  }
 }
