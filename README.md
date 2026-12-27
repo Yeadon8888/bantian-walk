@@ -1,62 +1,74 @@
 # 深圳坂田 · 双塔漫游
 
-[进入街区](https://yeadon8888.github.io/bantian-walk/)　｜　[双塔全景](https://yeadon8888.github.io/bantian-walk/?spot=vista&time=day)　｜　[水庭落日](https://yeadon8888.github.io/bantian-walk/?spot=court&time=sunset)　｜　[带团团出发](https://yeadon8888.github.io/bantian-walk/?avatar=1)　｜　[迪拜样区](https://yeadon8888.github.io/bantian-walk/?dubai)
+[开始步行](https://yeadon8888.github.io/bantian-walk/)　｜　[双塔全景](https://yeadon8888.github.io/bantian-walk/?spot=vista&time=day)　｜　[水庭落日](https://yeadon8888.github.io/bantian-walk/?spot=court&time=sunset)　｜　[与团团同行](https://yeadon8888.github.io/bantian-walk/?avatar=1)　｜　[迪拜样区](https://yeadon8888.github.io/bantian-walk/?dubai)
 
-一款可以步行、飞行、拍照的独立单人网页游戏。走近星河双子塔的两座入口，去西座大堂搭电梯，到 36 层窗前设计海报，再登上东座看夜景。沿途收集印记，也可以只吹吹水边的风。
+一款独立的单人 3D 网页游戏。你可以从深圳龙岗坂田的星河双子塔出发，走进西座大堂，到 36 楼设计一张海报，再到东座看夜景。也可以在雅宝水库叫来小鸭，和橘猫阿饼拍一张合照。
+
+[![游戏实机画面 · 木棉水庭日落](docs/images/pavilion.jpg)](https://yeadon8888.github.io/bantian-walk/?spot=court&time=sunset)
+
+| [升空看星河双塔](https://yeadon8888.github.io/bantian-walk/?spot=vista&time=day) | [走到棕榈大道](https://yeadon8888.github.io/bantian-walk/?time=day) |
+|---|---|
+| ![空中全景](docs/images/skyline.jpg) | ![从街面仰望](docs/images/avenue.jpg) |
+| [玻璃雨廊灯光秀](https://yeadon8888.github.io/bantian-walk/?spot=arcade&time=night) | [捎上团团](https://yeadon8888.github.io/bantian-walk/?avatar=1) |
+| ![夜间点亮星光雨廊](docs/images/arcade.jpg) | ![相机里团团和阿饼的合照](docs/images/companions.jpg) |
+
+这些是浏览器实机画面与游戏相机导出的照片。雨廊灯光和合影需要在场景内操作。
 
 ## 第一趟怎么玩
 
-1. 点右上角「地图」，选择双塔全景看城市。选择木棉水庭的「取景」看完整屋盖，切到日落。点「直接到达」走到风铃前，按 E 或点画面下方的动作。
-2. 从地图去双子塔西座，进大堂。室内也能打开地图，选择高速电梯的「步行引导」。到工作室后先去设计工位，再到打印机。右下角「返回」可直接下楼。
-3. 在文化艺术中心试着弹一段 1、3、5、6、5、3、2、1。在棕榈大道找橘猫阿饼，带它散步。雅宝水库边的小鸭听到口哨会游过来。
-4. 点步行左侧的奶娃图标，给团团选一套衣服，尝试找齐 16 颗星光。到滑板起点参加九道门计时赛。可以从衣橱下载当前形象的 GLB 文件。
-5. 点右下角相机保存无操作界面的照片。设置里可以调整画面质量、查看收集册、切换到其他街区。
+1. 点「地图」，选木棉水庭。「取景」可以看到完整屋盖。「直接到达」把你送到风铃前，按 E 或点风铃。双击空地可以短距离自动走过去。
+2. 选星光雨廊并直接到达，抬头点穹顶切换灯光。试试星空广场的音乐喷泉，在文化艺术中心的小剧场弹一段 1、3、5、6、5、3、2、1。
+3. 去双子塔西座，进大堂。室内也能开地图，选择高速电梯的「步行引导」。到 36 层先去设计工位，再到打印机。东座有三组观景镜。室内点右下角「返回」即可离开。
+4. 点击步行左侧的奶娃图标换装，找齐 16 颗星光，参加九道门的滑板计时赛。按 P 拍照，步行时可以让团团面对相机挥手、欢呼或跳舞。衣橱能导出当前角色，保留关节层级及 8 段 GLB 动画。
+5. 手机竖屏从空中看双塔，点击「步行」落地。手指在画面上拖动环顾，左侧摇杆移动。详见[操作说明](docs/PLAY.md)。
 
 | 控制 | 桌面 | 触屏 |
 |---|---|---|
-| 走动、加速 | WASD、Shift | 左侧摇杆，推到外圈加速 |
+| 移动、加速 | WASD、Shift | 摇杆推到外圈加速 |
 | 环顾、缩放 | 鼠标拖动、滚轮，方向键也可环顾 | 拖动画面、双指缩放 |
-| 地面活动 | 空格跳跃、E 互动 | 点跳跃或附近的动作提示 |
-| 飞行 | F 切换，Q 下降，E 上升 | 点飞行，再点升降键 |
-| 地图和时间 | M、N | 右上角地图、太阳 |
-| 团团 | C 切换、G 挥手、K 骑车 | 右下角奶娃按钮 |
-| 拍照、纯景、退出 | P、H、Esc | 右下角相机、设置、返回 |
+| 跳跃、互动 | 空格、E，或点击物体 | 点跳跃或附近的动作提示 |
+| 飞行 | F 切换，Q 下降，E 上升 | 点飞行、升降键 |
+| 地图、时段 | M、N | 地图、日光图标 |
+| 团团 | C 切换、G 挥手、K 骑车 | 奶娃图标 |
+| 拍照、纯景、退出 | P、H、Esc | 相机、设置、返回 |
 
-## 地图怎么生成
+## 地图与精度
 
-使用 TypeScript、Three.js、WebGL 2 和 Vite。坂田主场景以 [OSM 两座塔楼](https://www.openstreetmap.org/way/1190193566)的中心附近为原点，把经纬度转成以米计的局部坐标。程序读取建筑、水面、道路与地铁口，生成地面与碰撞，再按[建筑公开资料](https://www.gooood.cn/the-shenzhen-galaxy-world-twin-towers-by-aecom.htm)单独制作收分斜冠、幕墙、艺术中心、雨棚、灯具和街景。步行、局部地图和路径搜索使用同一套坐标。
+游戏以 TypeScript、Three.js 和 WebGL 2 实现。把经纬度投影到以米为单位的本地坐标，建筑、水体、路网、碰撞、导航和小地图共用这个坐标系。
 
-- 主街区约 1.98 × 1.54 公里，双塔以公开标签的 369 米、73 层为参考。缺少高度的街区建筑按层数或类型估算。部分楼宇只制作外观。
-- 木棉水庭、景观池、店面、室内布局、空中观景台、站口换乘与角色为游戏创作。远方山体、天际线和绿化有艺术补景。没有真实企业内部数据，游戏不提供现实导航。
-- 常规启动直接用随站快照。设置 → 当前街区可输入 WGS84 纬度和经度，向公共 Overpass 实例请求约 830 米见方的数据，生成通用街区。也可以检查坂田地图更新。更新由玩家主动触发，受公开数据、网络和服务限流影响。游戏没有实时摄像头、人车追踪或 Google Maps 资源依赖。
-- 坐标查询会把所选范围发给地图服务。进度、画面设置和自选数据只保存在当前浏览器本地。清理站点数据会清除记录。
+- 坂田步行区约 1.98 × 1.54 公里，含 319 条建筑轮廓记录，过滤地下部分。[双塔](https://www.openstreetmap.org/way/1190193566)以公开标签的 369 米、73 层为参考。依照[建筑公开资料](https://www.gooood.cn/the-shenzhen-galaxy-world-twin-towers-by-aecom.htm)制作收分塔身、斜冠、分层幕墙和艺术中心。玻璃后的普通楼层使用带视差的室内着色，西座大堂、工作室、小剧场与东座观景台另有可进入的三维空间。
+- 坂田外围使用另外 2,595 条楼宇轮廓、1,104 条道路和 29 个水域轮廓。远山由 221 × 221 个高程采样点生成。近景经过整平，树木、行人、车流和光照为游戏模拟。缺少高度的建筑按层数或类型估算。
+- 木棉水庭、星光雨廊、景观池、栈道、店面、室内布局、观景台和站口换乘均为游戏创作。没有使用企业内部资料。游戏不提供测绘精度、现实导航或实时人车追踪。
+- 日常游玩使用包内快照。「设置 → 当前街区」可粘贴 WGS84 经纬度或直接包含坐标的 Google 地图长链接。匹配到坂田地标可以直接选精细场景。也可点「载入自选街区」，使用公共 Overpass 服务查询约 830 米见方的 OSM 数据并生成通用街景。数据缺失、未标注屋高或服务限流都会影响效果。游戏只在本地解析链接里的数字，不读取 Google 图像或三维瓦片。
+- 主动查询会把选定范围发给地图服务。进度、设置和自选数据只存在浏览器本地。「数据来源 → 导出地图」保存快照，「当前街区 → 导入快照」可以断网载入。内置坂田快照可单独更新和还原。
 
-## 本地运行和发布
+## 开发和验证
 
-使用 Node.js 22.14+ 和近期支持 WebGL 2 的浏览器。首次拉取后执行以下命令。
+使用 Node.js 22.14+ 和支持 WebGL 2 的近期浏览器。首次拉取后执行以下命令。
 
 ```sh
 npm ci
 npm run dev
 ```
 
-打开 [本机开发页](http://127.0.0.1:5197/)。以下命令依次验证投影和路径、打包静态页面、在 Chrome 中实测关键流程。
+打开[本机开发页](http://127.0.0.1:5197/)。以下命令分别用于自动测试、验证全部游玩路径、构建网页、试玩生产版、导出离线游戏和验证角色模型。
 
 ```sh
 npm test
+npm run paths
 npm run build
 npm run e2e
+npm run models
+PORTABLE=1 npm run e2e
 ```
 
-没有安装系统 Chrome 时可先运行 `npx playwright install chromium`，再运行 `CHROMIUM=bundled npm run e2e`。测试默认使用端口 4197，也能用 `SITE=https://yeadon8888.github.io/bantian-walk/ npm run e2e` 在已发布页面上执行。测试通过隔离浏览器运行。
+- 仅需打包单文件时可运行 `npm run offline`，然后双击 `portable/坂田漫游.html`。运行 `npm run models` 还会将 4 份 GLB 放入 `portable/团团模型/`，逐个验证文件并重新播放动画。
+- 测试默认调用本机 Chrome。没有安装时可选 `npx playwright install chromium`，然后给浏览器测试命令增加 `CHROMIUM=bundled`。生产版测试默认使用 4197 端口，也能用 `SITE=https://yeadon8888.github.io/bantian-walk/ npm run e2e` 实测线上站点。
+- `npm run map` 通过 Overpass 更新坂田主街区，或用 `npm run map -- --from public-overpass-export.json` 读取 Overpass 导出。`npm run horizon` 更新外围和地形，已有缓存时可加 `-- --reuse`。更新后重新核对入口和岸线。
+- GitHub Pages 以 `gh-pages` 分支根目录为发布源。在有写权限的本地推送干净的 `main` 后运行 `npm run pages`，脚本检查构建文件清单，使用临时索引发布并保留历史。
 
-`npm run map` 用 Overpass 刷新仓库内的坂田数据。也能用 `npm run map -- --from public-overpass-export.json` 读取已有导出。更换地图后重新测试路线和入口。
+## 资料
 
-站点发布使用 GitHub Pages 的 `gh-pages` 分支根目录。提交并推送 `main` 后，在有写入权限的本地执行 `npm run pages`。脚本检查构建文件名单，用临时索引发布静态目录，保留原有发布历史。无服务端数据库和账号依赖。
-
-## 来源
-
-- [75 条案例与技术资料](docs/RESEARCH.md) · [场景开发提示词和验收思路](docs/PROMPTS.md)
-- © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [ODbL 1.0 和可下载的数据](public/data/README.md)
-- [Poly Haven CC0 天空和纹理](public/materials/README.md) · [Three.js MIT](public/three-LICENSE.txt) · [马善政字体 OFL](public/MaShanZheng-OFL.txt)
-
+- [75 条案例与技术资料](docs/RESEARCH.md) · [场景提示词和验收思路](docs/PROMPTS.md) · [实机验证](docs/VERIFICATION.md)
+- © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [ODbL、地图快照和高程来源](public/data/README.md)
+- [Poly Haven CC0 天空和地面纹理](public/materials/README.md) · [Three.js MIT](public/three-LICENSE.txt) · [马善政字体 OFL](public/MaShanZheng-OFL.txt)
