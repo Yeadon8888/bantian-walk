@@ -8,8 +8,8 @@ import {materialMap} from './materials'
 function tileSet(type:'stone'|'grass'|'road'|'deck'){
  if(type!=='deck'){
   const cfg:Record<string,[string,number,number,number,number]>={
-   stone:['concrete_pavement',.264,2.08,2.265,2.59],
-   grass:['grass_ground',.153,.78,1.55,.84],
+   stone:['concrete_pavement',.253,2.22,2.456,2.811],
+   grass:['grass_ground',.153,1.058,1.89,.92],
    road:['clean_asphalt',.235,1.37,1.405,1.55]
   }
   const [name,scale,r,g,b]=cfg[type]
@@ -111,7 +111,7 @@ export function ground(scene:T.Group,b:Batch,map:District,bt:boolean,env:Weather
   paving.horizontal(rect(-4,69,277,279),.003,0xfefeff)
   paving.horizontal(rect(-165,106,23,213),.005,0xebe7dc)
   paving.horizontal(rect(-96,261,73,62),-.002,0xd4dcd8)
-  paving.horizontal(rect(0,147,45,156),.012,0xfff5df)
+  paving.horizontal(rect(0,147,45,156),.012,0xfff9eb)
   for(const xx of [-19,-15.7,15.7,19]){
    path(paving,[xx,17],[xx,216],.72,.023,0xaba796)
    path(varnish,[xx,17],[xx,216],.077,.029,0xfff6d0)

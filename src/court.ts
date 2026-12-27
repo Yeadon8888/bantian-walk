@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {Batch,group,part,tau,ink,shine,Surfaces,makeMesh,v,staticMat,sign,texture,type V3} from './kit'
 import {type Point,random} from './geo'
+import {glow,wash} from './lighting'
 import {court,ellipse,basin,island,nRim,canals,pools,inBridge} from './waterside'
 import {clamp,mix} from './space'
 import type {Weather} from './sky'
@@ -75,7 +76,7 @@ function column(g:T.Group,b:Batch,s:Surfaces,sign:number){
   const elbow=base.clone().lerp(end,.34);elbow.x-=c*1.37;elbow.y+=.54;elbow.z-=z*1.82
   const arc=new T.QuadraticBezierCurve3(base,elbow,end)
   const r=k%5===0?.298:.172
-  blade(s,t=>arc.getPoint(t),11,r,r*1.065,k%5===0?0xa52d16:0xd54b24)
+  blade(s,t=>arc.getPoint(t),11,r,r*1.065,k%5===0?0xb3290d:0xf33811)
   const contact=span(u,w)
   b.bar(0xa53c21,arc.getPoint(.958).toArray(),contact.toArray(),r*1.52,'tube',shine)
   b.ball(0xb44423,contact.x,contact.y-.162,contact.z,.426,.364,.424,shine)
@@ -89,6 +90,8 @@ function bollard(b:Batch,x:number,z:number,h=.528){
  b.post(0x363a3b,x,.14+h*.42,z,.082,h)
  b.post(0xfde1a2,x,.16+h*.77,z,.09,h*.23,lamp,false)
  b.post(0x443f3b,x,.193+h*.9,z,.098,.051)
+ glow(b,x,.16+h*.77,z,1.37,0xffbc65,.92)
+ wash(b,x,z,2.88,0xffba59,.33,.151)
  b.ao(x,z,.56,.53,.136)
 }
 function edges(b:Batch){
@@ -137,19 +140,21 @@ function edges(b:Batch){
  }
 }
 export class Court{
+ private accent=new T.MeshBasicMaterial({color:0xe7561d,side:T.DoubleSide})
  private lights=new T.MeshBasicMaterial({color:0xffdb9a})
  private bellRoot:T.Group
  private bells:T.Group[]=[]
  last=-10
  constructor(scene:T.Group,b:Batch){
   const g=group(scene),s=new Surfaces(),cloth=new Surfaces(),r=random(367)
+  const trim=new Surfaces()
   g.name='木棉水庭'
   edges(b)
   cap(cloth)
   for(let j=-42;j<=42;j++){
    const t=j/42
    const heavy=j%7===0
-   const color=[0xbf3f20,0xd45225,0xc5461e,0xd1431c,0xcb401a][Math.floor(r()*5)]
+   const color=[0xd72b13,0xf73815,0xec3114,0xe7240e,0xf23414][Math.floor(r()*5)]
    const path=(k:number)=>span(t,2*k-1)
    blade(s,path,30,heavy?.269:.117,heavy?.557:.385,color,heavy?-.209:-.026)
   }
@@ -158,14 +163,22 @@ export class Court{
    const heavy=j%3===0
    const path=(k:number)=>span(2*k-1,t)
    blade(s,path,86,heavy?.269:.152,heavy?.364:.207,heavy?0xb03016:0xbd592c,heavy?-.265:-.195)
+   if(heavy)blade(trim,path,86,.094,.059,0xffffff,-.465)
    if(heavy)for(let i=0;i<22;i++){
     const pos=path((i+.5)/22)
     b.post(dark,pos.x,pos.y-.505,pos.z,.093,.181)
+    if(i%2===0)glow(b,pos.x,pos.y-.624,pos.z,2.35,0xff954d,.75)
     b.post(0xffd28b,pos.x,pos.y-.603,pos.z,.079,.041,this.lights,false)
    }
   }
   column(g,b,s,-1);column(g,b,s,1)
   makeMesh(g,s.build(),red)
+  makeMesh(g,trim.build(),this.accent,false,false)
+  for(const d of [-1,1]){
+   wash(b,cx+d*11,cz,13.1,0xff631f,.53,.179)
+   glow(b,cx+d*11,1.1,cz,8,0xff6329,.715)
+  }
+  wash(b,cx,cz,9.5,0xffc889,.31,.18)
   makeMesh(g,cloth.build(),aluminum)
   b.ao(cx,cz,7.1,7.1,.17)
   this.bellRoot=group(g,cx,0,cz)
@@ -193,6 +206,11 @@ export class Court{
  }
  update(t:number,sky:Weather){
   const str=Math.max(0,1-(t-this.last)/5)
+  const n=Math.min(1,sky.level+.325*sky.warm)
+  red.emissive.setRGB(.018+.209*n,.002+.012*n,.001+.003*n)
+  aluminum.emissive.setRGB(.082+.25*n,.05+.121*n,.026+.064*n)
+  this.accent.color.set(0xd94018).lerp(new T.Color(0xffd377),n)
+  if(str>.05)this.accent.color.setHSL((t*.24+.23)%1,.83,.679)
   this.lights.color.set(0xffdfae).lerp(new T.Color(0xffb461),sky.level)
   if(str>0)this.lights.color.setHSL((t*.24)%1,.8,.71)
   this.bells.forEach((a,j)=>{

@@ -16,21 +16,23 @@ float value(vec2 v){vec2 fv=fract(v);fv=fv*fv*(3.-2.*fv);vec2 i=floor(v);return 
 uniform sampler2D clearSky;
 uniform sampler2D amberSky;
 uniform sampler2D midnight;
+// Equirectangular U jumps at ±π. Use a fixed sky mip instead of a spurious
+// derivative across the seam, which shows up as a vertical dotted line when panning.
 vec3 skyColor(vec3 ray){
  vec2 uv=vec2(atan(ray.z,ray.x)*.15915494, asin(clamp(ray.y,-1.,1.))*.31830989+.5);
- vec3 day=texture2D(clearSky,uv+vec2(.481,.002)).rgb;
- day=pow(day,vec3(.96,.91,.91))*.93+vec3(.075,.071,.069);
+ vec3 day=textureLod(clearSky,uv+vec2(.481,.002),.21).rgb;
+ day=pow(day,vec3(1.,.82,.84))*.925+vec3(.086,.121,.103);
  float onlyNight=sat(night-.13*dusk);
  if(dusk>.001){
-  vec3 amber=texture2D(amberSky,vec2(uv.x+.921,uv.y-.028)).rgb;
+  vec3 amber=textureLod(amberSky,vec2(uv.x+.921,uv.y-.028),.22).rgb;
   float warm=1.-smoothstep(.04,.85,ray.y);
-  amber=amber*vec3(1.062,.859,.694)+vec3(.087,.027,.007)*warm;
+  amber=amber*vec3(1.082,.906,.713)+vec3(.098,.046,.018)*warm;
   float sun=pow(sat(dot(ray,sunshine)),7.);
-  amber+=vec3(.21,.108,.085)*sun;
+  amber+=vec3(.285,.153,.104)*sun+vec3(1.,.891,.68)*pow(sat(dot(ray,sunshine)),804.);
   day=mix(day,amber,dusk);
  }
  if(onlyNight>.002){
-  vec3 stars=texture2D(midnight,vec2(uv.x+.74,uv.y+.028)).rgb;
+  vec3 stars=textureLod(midnight,vec2(uv.x+.74,uv.y+.028),.38).rgb;
   day=mix(day,stars*vec3(.43,.62,.765)+vec3(.005,.027,.095),onlyNight);
  }
  return mix(haze,day,smoothstep(-.052,.114,ray.y)*.85+.15);
@@ -130,7 +132,7 @@ export class Weather{
   fog.density=this.desert?.00114:.000858
   u.sunshine.value.set(.52-w*.939,.839-w*.605,.484-w*1.356).normalize()
   this.sky.position.copy(cam.position)
-  const radius=this.indoors?18:cam.position.y>50?Math.min(600,Math.ceil(cam.position.y/45)*124):cam.position.y>13?150:55
+  const radius=this.indoors?18:cam.position.y>50?Math.min(600,Math.ceil(cam.position.y/45)*124):cam.position.y>13?150:75
   const sx=this.sun.shadow
   if(sx.camera.right!==radius){
    Object.assign(sx.camera,{left:-radius,right:radius,bottom:-radius,top:radius})
@@ -142,10 +144,10 @@ export class Weather{
   this.sun.position.set(x,center.y,z).addScaledVector(u.sunshine.value,540)
   this.sun.target.position.set(x,center.y,z);this.sun.target.updateMatrixWorld()
   this.sun.color.set(0xffefd5).lerp(new T.Color(0xffae71),w).lerp(new T.Color(0x9cb8ff),n)
-  this.sun.intensity=2.13-n*1.61+w*.24
+  this.sun.intensity=2.39-n*1.87+w*.34
   this.hemi.color.set(0xc9e6ff).lerp(new T.Color(0xffd2ba),w*.59).lerp(new T.Color(0x92b0ff),n*.86)
   this.hemi.groundColor.set(0xffe4c4).lerp(new T.Color(0xdab2ed),n)
-  this.hemi.intensity=(this.indoors?2.61:1.665)-n*(this.indoors?.5:.96)
+  this.hemi.intensity=(this.indoors?2.61:1.84)-n*(this.indoors?.5:1.04)
   this.rim.intensity=clamp(.441-.282*n,.1,.9)
  }
 }

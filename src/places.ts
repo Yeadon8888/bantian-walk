@@ -73,6 +73,6 @@ export const arrival: Record<string,Point>={
  music:[-79,101.56],tea:[-197,123.1],rail:[-132.4,119.69],bench:[7.15,139],
 }
 export const pitches:Record<string,number>={
- piano:-.15,bench:-.31,cat:-.443,plaza:.115,work:.229,deck:.229,court:.226,photo:-.21,screen:-.154,print:-.118,rail:.108,music:.24,tea:.071,lift:.143,lake:-.038,
+ piano:-.15,bench:-.31,cat:-.443,plaza:.115,work:.229,deck:.229,court:.226,photo:-.21,screen:-.154,print:-.118,rail:.108,music:.34,tea:.071,lift:.143,lake:-.038,
 }
 export const directions:Record<string,number>={music:Math.PI,lake:1.87,bench:Math.PI*.5,work:0,deck:0,tea:0,dub2:2.9}

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {type District,type Point,frame} from './geo'
 import {Batch,group,v,part,paint,sign} from './kit'
+import {buildLights} from './lighting'
 import {Weather} from './sky'
 import {Court} from './court'
 import {Room} from './rooms'
@@ -121,6 +122,7 @@ export class World{
   this.garden=gardens(this.district,b,this.outdoor,data,bt,roadList)
   this.street=new Street(this.district,b,this.outdoor,data,city,this.garden)
   if(bt)this.court=new Court(this.district,b)
+  buildLights(b,sky)
   b.flush()
   this.gate=group(this.district)
   this.gate.visible=false

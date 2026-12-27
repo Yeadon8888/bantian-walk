@@ -53,21 +53,21 @@ export class Water{
      float sea=1.-step(.06,p.y);
      float k=1.-smoothstep(44.,194.,d);
      vec2 w=waves(p.xz*mix(1.91,1.24,sea));
-     vec2 n=w+.41*waves(p.xz*6.81)*k;
+     vec2 n=w+.335*waves(p.xz*6.53)*k;
      vec3 normal=normalize(vec3(n.x*.195,1.,n.y*.183));
      vec3 R=reflect(-v,normal);
      vec3 image=skyColor(R);
      float fres=1.-sat(dot(v,normal));
-     float gloss=.37+.57*pow(fres,1.27);
+     float gloss=.411+.56*pow(fres,1.39);
      vec2 uv=lookup.xy/max(.0001,lookup.w)*.5+.5;
      if(useReflection>0.&&lookup.w>0.){
-      vec2 ripple=n*vec2(.019,.047)*(.26+k*.74)*(.54+sea*.27);
+      vec2 ripple=n*vec2(.015,.044)*(.26+k*.74)*(.54+sea*.27);
       vec2 at=uv+ripple;
       float edge=min(min(at.x,at.y),min(1.-at.x,1.-at.y));
       vec3 refl=sRGBTransferOETF(texture2D(mirrorMap,clamp(at,vec2(.002),vec2(.998)))).rgb;
       image=mix(image,refl,smoothstep(.0,.03,edge)*useReflection);
      }
-     vec3 floorColor=mix(vec3(.083,.401,.42),vec3(.076,.361,.387),sea);
+     vec3 floorColor=mix(vec3(.091,.442,.48),vec3(.06,.382,.418),sea);
      floorColor*=.78+value(p.xz*.24)*.36+n.y*.23;
      floorColor+=vec3(.09,.149,.147)*k*pow(sat(abs(w.y)*2.),2.);
      floorColor*=1.-.72*night;
@@ -75,7 +75,7 @@ export class Water{
      c+=vec3(.94,.717,.45)*pow(sat(dot(R,sunshine)),420.)*(1.-night);
      c+=vec3(1.,.813,.532)*pow(sat(dot(R,sunshine)),39.)*.166*(1.-night);
      float glint=pow(sat(.35+n.y+n.x*.39),12.)*k;
-     c+=vec3(1.,1.,.91)*glint*.29*(1.-night);
+     c+=vec3(1.,1.,.91)*glint*.21*(1.-night);
      gl_FragColor=outputColor(mix(c,haze,distanceFog(d)));
     }`
    })

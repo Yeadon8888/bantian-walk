@@ -3,6 +3,7 @@ import { type Point,type District,random } from './geo'
 import {Batch,group,sign,part,ribbon,paint,ink,bloom,staticMat,shine,shadow,tau,v} from './kit'
 import {Space,dist,mix,clamp,angleDiff} from './space'
 import {findPlace,stationExits,spawn,stars,type City} from './places'
+import {glow,wash} from './lighting'
 import {star,glint} from './doll'
 import {type Garden} from './garden'
 import type {Weather} from './sky'
@@ -44,6 +45,9 @@ function lamp(b:Batch,x:number,z:number,h=5.6,arm=0){
   b.shape('tube',0xffffff,x,h+.19,z,.4,.53,.4,0,0,0,lampMat,false)
   b.shape('cone',iron,x,h+.55,z,.67,.274,.67)
  }
+ const lightX=x+arm*1.79
+ glow(b,lightX,h+(arm?.43:.2),z,arm?4.3:3.65,0xffc86f,.86)
+ wash(b,lightX,z,arm?16:13,0xffc178,.268)
  b.ao(x,z,.96)
 }
 function wayfinding(scene:T.Group,b:Batch,x:number,z:number,labels:string[],turn=0){
@@ -81,6 +85,8 @@ function metro(scene:T.Group,b:Batch,s:Space,x:number,z:number,id:string,label=t
  b.box(0xffbf39,x,.115,z+4.26,5.21,.042,.19)
  b.post(0x17485b,x+3.86,1.78,z+3.8,.171,3.55)
  b.soft(0x158371,x+3.86,3.34,z+3.8,1.41,1.32,.38)
+ wash(b,x,z+5,12,0xe7fcff,.28)
+ for(const zz of [-2,1,3])b.box(0xffefdc,x,3.36,z+zz,4.94,.049,.21,0,lampMat,false)
  b.ao(x,z,9.5,13.4)
  if(!label)return
  sign(scene,'10    雅宝    '+id+'  口',[x,3.02,z+4.474],5.97,.83,'#125452','#ffffff',0,'Yabao    /    Line 10   ·   Exit '+id,'#f07499')
@@ -123,6 +129,13 @@ function booth(scene:T.Group,b:Batch,s:Space,x:number,z:number,flavor:number,lab
   b.post(0xffffff,x+1+j*.37,1.624,z+2.11,.165,.058)
   b.post(0x6cbdab,x+1+j*.37,1.731,z+2.11,.021,.216)
  }
+ b.box(0xffffff,x,2.67,z+2.12,5.18,.051,.132,0,lampMat,false)
+ for(let i=-2;i<=2;i++){
+  b.post(iron,x+i*1.02,2.719,z+2.71,.047,.43)
+  b.ball(0xfff5db,x+i*1.02,2.414,z+2.71,.139,.174,.139,lampMat)
+  glow(b,x+i*1.02,2.411,z+2.71,1.29)
+ }
+ wash(b,x,z+2.96,9)
  b.ao(x,z+.42,9.31,7.61)
  s.block(x,z+.37,6.15,3.89,3.7,'街角小店')
 }
@@ -164,6 +177,7 @@ export class Plaza{
   b.shape('disc',0x4bbbd0,0,.446,74,8,.085,8,0,0,0,shine)
   torus(root,0,.449,0,4.08,.157,ivory)
   b.post(0xe3be6c,0,.876,74,.63,1.07)
+  wash(b,0,74,16,0x52c9f3,.36);glow(b,0,2.26,74,6,0xffbd50,.88)
   glint(this.centerpiece,0,0,0,2.31)
   for(let j=0;j<8;j++){
    const a=j*tau/8;const g=glint(root,3.11*Math.sin(a),.672,3.11*Math.cos(a),.36,ivory);g.rotation.y=a
