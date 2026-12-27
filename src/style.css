@@ -158,6 +158,8 @@ body.modal .hud{visibility:hidden}
 #pasteCoords{font-size:14px}
 #zoomLabel:disabled{opacity:1}
 #zoomLabel:not(:disabled):hover{background:#fff}
+.local-view:not([hidden]){display:flex;align-items:center;gap:7px;margin:12px 0 0;background:#e4eee5;border-radius:12px;color:#19524c;font-weight:600;font-size:14px;padding:11px;width:100%;text-align:left}
+.local-view span{flex:1}
 #taskMsg{line-height:1.65;font-size:13px;color:#8f4e30;margin:9px 0 0;white-space:normal}
 #joy,.hotkeys{display:none}
 @media(max-width:1080px){

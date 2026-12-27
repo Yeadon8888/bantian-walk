@@ -58,13 +58,14 @@ export function importMap(raw:Parameters<typeof convert>[0],o?:LatLon){
  return result
 }
 export async function getMap(o:LatLon|undefined,signal:AbortSignal){
- const delay=+load('request',0)+55000-Date.now()
- if(delay>0)throw Error('为减轻公共地图服务压力，请在 '+Math.ceil(delay/1000)+' 秒后重试。')
  if(o&&(!Number.isFinite(o.lat)||!Number.isFinite(o.lon)||Math.abs(o.lat)>84||Math.abs(o.lon)>179.94))throw Error('请确认纬度、经度均为有效的十进制度。')
  const q=query(o?square(o,417):bbox)
- save('request',Date.now())
  const url='https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q)
  const resp=await fetch(url,{signal,credentials:'omit',referrerPolicy:'no-referrer'})
+ if(resp.status===429){
+  const seconds=Number(resp.headers.get('Retry-After'))
+  throw Error('地图服务正在限流，'+(seconds>0?'请在 '+seconds+' 秒后重试。':'请稍后重试。'))
+ }
  if(!resp.ok)throw Error('地图服务暂时不可用（'+resp.status+'），当前场景不会改变。')
  if(Number(resp.headers.get('content-length'))>14000000)throw Error('街区数据较多，请更换中心。')
  const body=await resp.text()

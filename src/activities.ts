@@ -9,7 +9,7 @@ import {shows} from './arcade'
 import {posterNames} from './rooms'
 import {lenses,stationExits,findPlace,featured,type Spot} from './places'
 
-import {parseCoordinate} from './coordinates'
+import {parseCoordinate,nearbyView} from './coordinates'
 import {checkImported} from './validation'
 
 const choice=(id:string,value:string,img:string,on:boolean)=>'<button id="'+id+'" aria-pressed="'+on+'">'+(img?icon(img,17):'')+value+'</button>'
@@ -124,13 +124,28 @@ export function mount(ui:Hud){
    '<hr><h3>从实时地图数据生成街区</h3><p class="fine">输入 WGS84 坐标，按需从 Overpass 查询约 830 米见方的道路、楼宇和水体。自选街区使用通用建模，结果只保存在这台设备。</p>'+
    '<input id="pasteCoords" type="text" autocomplete="off" spellcheck="false" aria-label="经纬度或带坐标的地图链接" placeholder="粘贴经纬度或带坐标的 Google 地图链接">'+
    '<div id="coords"><label>纬度<input id="lat" type="number" step="any" value="'+o.lat.toFixed(6)+'"></label><label>经度<input id="lon" type="number" step="any" value="'+o.lon.toFixed(6)+'"></label></div>'+
+   '<button id="nearby" class="local-view" hidden></button>'+
    '<div class="actions">'+button('build','载入自选街区','map','filled')+'</div>'+
    '<div class="linkrow">'+button('refresh','检查坂田地图更新','reset','linkbtn')+(w.override&&w.city==='bantian'?button('original','还原内置地图','','linkbtn'):'')+button('dataInfo','数据来源','info','linkbtn')+'</div><div id="taskMsg" role="status"></div>')
   for(const c of ['bantian','dubai','custom'] as const)listen('city-'+c,()=>c===w.city?ui.close():goCity(c))
   listen('original',()=>{forget('map.bantian');goCity('bantian')})
   listen('dataInfo',about)
   const address=el('pasteCoords') as HTMLInputElement
+  const nearby=el('nearby') as HTMLButtonElement
+  const latField=el('lat') as HTMLInputElement,lonField=el('lon') as HTMLInputElement
+  const closest=()=>{
+   const id=nearbyView({lat:latField.valueAsNumber,lon:lonField.valueAsNumber})
+   if(!id){nearby.hidden=true;nearby.onclick=null;return}
+   const spot=findPlace(id)
+   nearby.hidden=false
+   nearby.innerHTML=icon('pin',16)+'<span>附近的精细场景 · '+spot.name+'</span>'+icon('right',15)
+   nearby.onclick=()=>{
+    if(w.city!=='bantian'){goCity('bantian',{spot:id});return}
+    ui.change(()=>{if(w.avatar)w.setAvatar(false);w.takeView(spot)})
+   }
+  }
   address.oninput=()=>{
+   nearby.hidden=true
    const msg=el('taskMsg')
    if(!address.value.trim()){msg.textContent='';return}
    const result=parseCoordinate(address.value)
@@ -138,11 +153,12 @@ export function mount(ui:Hud){
     msg.textContent='请用十进制纬度和经度或直接含坐标的链接。短链接无法在本地解析。'
     return
    }
-   ;(el('lat') as HTMLInputElement).value=result.lat.toFixed(7)
-   ;(el('lon') as HTMLInputElement).value=result.lon.toFixed(7)
+   latField.value=result.lat.toFixed(7)
+   lonField.value=result.lon.toFixed(7)
+   closest()
    msg.textContent='已在本机读取坐标，请核对后载入。'
   }
-  for(const k of ['lat','lon'])el(k).oninput=()=>{address.value='';el('taskMsg').textContent=''}
+  for(const k of ['lat','lon'])el(k).oninput=()=>{address.value='';el('taskMsg').textContent='';closest()}
   const fetchOne=async(local:boolean)=>{
    const abort=new AbortController()
    ui.release=()=>abort.abort()
