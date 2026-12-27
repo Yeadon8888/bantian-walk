@@ -1,7 +1,8 @@
+import {sidePlaza,facadeDetails} from './district'
 import {Porticos} from './portico'
 import * as T from 'three'
 import {type Point,type District,extent,outline,random,building,twinIds} from './geo'
-import {Batch,makeMesh,Surfaces,tau,ink,shine,v,type V3,sign} from './kit'
+import {Batch,makeMesh,Surfaces,tau,ink,shine,staticMat,v,type V3,sign} from './kit'
 import {clamp,dist,hallEdge,mix,theatre,angleDiff} from './space'
 import {common,type Weather} from './sky'
 
@@ -224,32 +225,61 @@ function glassTower(x:number,z:number,walls:Surfaces,bands:Surfaces,b:Batch,dir:
 }
 export function artCenter(scene:T.Group,b:Batch){
  const shell=new Surfaces(),glass=new Surfaces(),roof=new Surfaces()
- const n=108
+ const n=152
  const rim=(a:number,i:number)=>{
   const t=i/13
-  return 8+26*t+Math.sin(3*a+.7+t*1.94)*3.45+Math.cos(2*a+1.55)*2.1+Math.sin(a*.99999+2.4)*1.45
+  return 8.91+24.23*t+Math.sin(3*a+.7+t*1.68)*3.95+Math.cos(2*a+1.55)*2.95+Math.sin(a+2.4)*1.67
  }
- const skirt=(a:number,t:number)=>.86+.22*Math.pow(Math.sin(t*1.7),.83)+.045*Math.cos(3*a-1.+t)
+ const skirt=(a:number,t:number)=>.94+.182*Math.pow(Math.sin(t*1.72),.93)+.075*Math.cos(3*a-1.+t)
  const inner=Array.from({length:n},(_,i)=>hallEdge(i/n*tau,.89))
- prism(glass,roof,inner,0,27,[2,3,27],0x8ca3aa)
+ prism(glass,roof,inner,0,26,[2,3,26],0x707d81)
  for(let i=0;i<13;i++){
   for(let row=0;row<4;row++)for(let j=0;j<=n;j++){
    const a=j/n*tau,t=(i+(row>=2?.79:0))/13
-   const thick=clamp(.63+.31*Math.sin(2*a+t*4.3)+.13*Math.cos(5*a)+.14*Math.cos(t*9),.18,1)
-   const scale=skirt(a,t)-(row===0||row===3?.026:0)
+   const thick=clamp(.91+.16*Math.sin(2*a+t*4.3)+.136*Math.cos(5*a)+.231*Math.cos(t*7),.36,1)
+   const scale=skirt(a,t)-(row===0||row===3?.073:0)
    const [x,z]=hallEdge(a,scale)
    const y=mix(rim(a,i),rim(a,i+1),row>=2?thick:0)
-   const k=shell.vertex(x,y,z,[Math.cos(a),row===0?-.9:row===3?.94:.12,Math.sin(a)],x,z,undefined,new T.Color(row===0?0x567181:row===1?0xacbdc6:0xf3f8fd))
+   const k=shell.vertex(x,y,z,[Math.cos(a),row===0?-2.6:row===3?1.72:.042,Math.sin(a)],j/1.16,y*.66,undefined,new T.Color(row===0?0x354758:row===1?0xa1acb3:row===3?0x757e84:0xd2dadd))
    if(j&&row)quad(shell,k,n+1)
   }
  }
  const [x,z]=theatre
- const mat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,metalness:.18,roughness:.31})
+ for(let row=0;row<3;row++)for(let j=0;j<=n;j++){
+  const a=tau*j/n
+  const [u,w]=hallEdge(a,row===0?skirt(a,1)-.028:row===1?.908:.843)
+  const y=row===0?rim(a,13)-.22:row===1?rim(a,13)-1.31:25.74
+  const k=shell.vertex(u,y,w,[Math.cos(a)*.1,1,Math.sin(a)*.1],j/1.16,row,undefined,new T.Color(row===0?0xced4d1:row===1?0x8f999f:0x545f64))
+  if(row&&j)quad(shell,k,n+1)
+ }
+ const mat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,metalness:.38,roughness:.29})
+ mat.onBeforeCompile=shader=>{
+   shader.vertexShader='varying vec2 panelUv;\n'+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\npanelUv=uv;')
+   shader.fragmentShader='varying vec2 panelUv;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   vec2 grid=abs(fract(panelUv)-.5);
+   float tiling=(1.-smoothstep(.04,.52,fwidth(panelUv.x)));
+   diffuseColor.rgb*=1.-.29*smoothstep(.472,.50,max(grid.x,grid.y))*tiling+.084*sin(dot(floor(panelUv),vec2(48.,37.4)));
+   `)
+ }
+ // Raised skylight, maintenance bands and a recessed shaded roof deck.
+ for(let j=0;j<4;j++){
+  b.shape('disc',[0x3f484b,0xa9b3b3,0x4a585e,0x3e5966][j],x,26.41+j*.44,z,40.5-j*1.62,.93,32-j*1.36,0,.32,0,shine)
+ }
+ for(let j=-10;j<=10;j++){
+  const l=Math.sqrt(1-(j/11)**2)
+  b.box(0xb5bec4,x+1.52*j,28.387,z,.13,.19,26.91*l,0,shine)
+ }
+ for(let j=0;j<72;j++){
+  const [u,w]=hallEdge(tau*j/72,.827)
+  const [u2,w2]=hallEdge(tau*(j+1)/72,.827)
+  b.line(0xadbbc1,[u,w],[u2,w2],26.11,.31,.18,staticMat,false)
+  b.post(0x8f9ca2,u,26.42,w,.073,.89,shine,false)
+ }
  makeMesh(scene,shell.build(),mat)
  makeMesh(scene,roof.build(),roofs)
  for(let j=0;j<54;j++){
   const a=j/54*tau,[u,w]=hallEdge(a,.89)
-  b.post(0xacc8d0,u,14,w,.19,28,shine)
+  b.post(0xabb7bb,u,10,w,.149,20,shine)
  }
  b.ao(x,z,116,107)
  return glass
@@ -275,6 +305,7 @@ export function architecture(scene:T.Group,b:Batch,map:District,bt:boolean,env:W
   const base=parseFloat(t.min_height)||0
   if(base>=h)continue
   fill(f.pts,h,kind,seed,base)
+  if(bt&&Math.abs(x)<307&&Math.abs(z)<315&&kind<=3&&h>33)facadeDetails(b,f.pts,h,kind,seed)
   if(w>14&&d>14&&h>11&&!t['building:part'] && f.id!==446646206){
    const a=Math.min(w,d)*.28
    b.box(0xa8b1ad,x,h+.8,z,a,1.6,a*.73)
@@ -288,16 +319,23 @@ export function architecture(scene:T.Group,b:Batch,map:District,bt:boolean,env:W
   if(Math.abs(x)<375&&Math.abs(z)<350)b.ao(x,z,w*1.7,d*1.7)
  }
  if(bt){
-  makeMesh(scene,artCenter(scene,b).build(),facade)
+  sidePlaza(scene,b,fill)
+  makeMesh(scene,artCenter(scene,b).build(),facade).layers.enable(2)
   if(bands.pos.length)makeMesh(scene,bands.build(),new T.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:.13,side:T.DoubleSide}),false)
  }
  // A deliberately non-geographic far skyline fades behind the playable boundary.
  const rand=random(858)
- for(let i=0;i<(bt?420:270);i++){
-  const a=rand()*tau,l=(bt?1070:780)+rand()*560,
-   x=Math.cos(a)*l,z=Math.sin(a)*l,w=11+rand()*34,d=20+rand()*27,h=23+rand()**2*(bt?165:247)
-  if(bt&&x>0&&z>0&&h>47)continue
-  fill([[x-w/2,z-d/2],[x+w/2,z-d/2],[x+w/2,z+d/2],[x-w/2,z+d/2]],h,rand()>.4?2:3,i*.28)
+ for(let j=0;j<(bt?321:91);j++){
+  const a=rand()*tau,l=bt?Math.min(992/(Math.abs(Math.cos(a))+.001),775/(Math.abs(Math.sin(a))+.001))+94+rand()*514:778+rand()*572
+  const X=Math.cos(a)*l,Z=Math.sin(a)*l
+  if(bt&&X>0&&Z>45&&rand()<.81)continue
+  const height=13+rand()**2*(bt?124:212)
+  const groupWidth=21+rand()*17
+  for(let k=0;k<7;k++){
+   const x=X+(k%3-1)*(groupWidth+7.35),z=Z+(Math.floor(k/3)-1)*39
+   const w=groupWidth,d=22+rand()*13,h=height*(.83+rand()*.21)
+   fill([[x-w/2,z-d/2],[x+w/2,z-d/2],[x+w/2,z+d/2],[x-w/2,z+d/2]],h,height>87&&j%2?2:height>45?3:4,j*.57)
+  }
  }
  makeMesh(scene,walls.build(),facade).layers.enable(2)
  makeMesh(scene,roof.build(),roofs).layers.enable(2)
