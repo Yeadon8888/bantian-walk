@@ -162,6 +162,12 @@ test('export an articulated GLB and finish all nine scooter gates',async({page:p
  const nodes=data.nodes.map((r:{name:string})=>r.name)
  expect(nodes).toEqual(expect.arrayContaining(['Head','Spine','Eye.R','Eye.L','Leg.L','Leg.R','Arm.R','Arm.L','Daypack']))
  expect(nodes).not.toContain('contact shadow')
+ expect(nodes).not.toContain('Kick scooter')
+ expect(data.animations.map((a:{name:string})=>a.name)).toEqual(['Idle','Walk','Run','Wave','Dance','Jump','Sit','Fly'])
+ for(const a of data.animations){
+  expect(a.channels.length).toBeGreaterThan(4)
+  for(const {target} of a.channels)expect(nodes[target.node]).toBeTruthy()
+ }
  for(const mesh of data.meshes)for(const primitive of mesh.primitives){
    expect(data.accessors[primitive.attributes.POSITION].count).toBeGreaterThan(2)
  }
@@ -263,4 +269,11 @@ test('aim at the sky canopy to control its lights and double-click a walkable pa
  await can(p,'摸摸阿饼')
  await p.mouse.click(683,398)
  await can(p,'和阿饼道别')
+ await key(p,'c')
+ await go(p,'arcade')
+ await can(p,'切换灯光秀')
+ await go(p,'plaza')
+ await can(p,'打开音乐喷泉')
+ await go(p,'work')
+ await can(p,'进入西座大堂')
 })

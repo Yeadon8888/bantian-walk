@@ -8,6 +8,16 @@ export const suits=[
  {name:'蓝莓熊',base:0x5895ee,pale:0x8dcaff,deep:0x3657ae,trim:0xffaf49,bag:0x355794,shoe:0x3461a1},
 ] as const
 const cream=0xfff2d2,face=0xffce9c,hair=0x542d29,black=0x371e26
+export const mascotScale=.73
+// Recomputed smooth normals leave an isolated duplicate at each UV pole of a sphere.
+function normalizePoles(geom:T.BufferGeometry){
+ geom.computeVertexNormals()
+ const {normal,position}=geom.attributes
+ for(let i=0;i<normal.count;i++){
+  const point=v().fromBufferAttribute(normal,i)
+  if(point.lengthSq()<1e-8)normal.setXYZ(i,0,position.getY(i)>0?1:-1,0)
+ }
+}
 const unit=new T.SphereGeometry(.5,36,24)
 const soleGeom=new T.SphereGeometry(.5,24,16)
 for(let j=0;j<soleGeom.attributes.position.count;j++){
@@ -15,7 +25,7 @@ for(let j=0;j<soleGeom.attributes.position.count;j++){
  const squash=(k:number)=>Math.sign(k)*Math.abs(k*2)**.68*.5
  pos.setXYZ(j,squash(pos.getX(j)),squash(pos.getY(j)),squash(pos.getZ(j)))
 }
-soleGeom.computeVertexNormals()
+normalizePoles(soleGeom)
 const bodyGeo=new T.SphereGeometry(.5,16,12)
 function faceSurface(){
  const geom=new T.SphereGeometry(.5,62,38)
@@ -27,7 +37,7 @@ function faceSurface(){
  const c=new T.Color(0xffd2a1).lerp(new T.Color(0xff786b),blush*.98).lerp(new T.Color(0xcc7447),shade*.41)
  colors.push(c.r,c.g,c.b);xyz.setX(i,x*.5*(1+.036*(1-y*y)-y*.033));xyz.setZ(i,z*.5*(1-.043*y))
  }
- geom.setAttribute('color',new T.Float32BufferAttribute(colors,3));geom.computeVertexNormals()
+ geom.setAttribute('color',new T.Float32BufferAttribute(colors,3));normalizePoles(geom)
  return geom
 }
 const skinGeo=faceSurface()
@@ -71,7 +81,7 @@ export class Doll{
  constructor(public parent:T.Object3D,public suit=0){
   const c=suits[suit]||suits[0]
   parent.add(this.root)
-  this.root.name='Tuan Tuan'
+  this.root.name='Tuan Tuan';this.root.scale.setScalar(mascotScale)
   this.rig.name='Body root';this.head.name='Head';this.sprout.name='Sprout';this.bag.name='Daypack';this.torso.name='Spine'
   this.shade=shadow(this.root,0,.022,.03,1.45,.95);this.shade.name='contact shadow'
   // Tapered, rounded romper with inset shirt and a scalloped collar.
@@ -178,7 +188,7 @@ export class Doll{
   this.phase+=dt*(5+Math.min(speed,8)*1.31)
   const stride=Math.sin(this.phase)*run,hop=Math.sin(t*7.9),breath=Math.sin(t*3.2)
   const lean=ride?.076:sit?-.106:run*.14
-  this.rig.position.y=(ride?.216:sit?.115:0)+(dancing?.12*Math.abs(hop):0)+Math.abs(stride)*.068+air
+  this.rig.position.y=(ride?.216:sit?.115:0)+(dancing?.12*Math.abs(hop):0)+Math.abs(stride)*.042+air/mascotScale
   this.torso.position.y=.585+breath*.009
   this.torso.rotation.set(lean,-stride*.068,dancing?.16*hop:-stride*.064+breath*.017)
   this.head.rotation.set(.014-lean*.26+breath*.027+Math.sin(this.phase*2)*run*.036,Math.sin(t*1.29)*.11*(1-run),Math.sin(t*1.65)*.045-stride*.055)
@@ -188,7 +198,12 @@ export class Doll{
    const d=i?1:-1
    this.eyes[i].scale.y=.072+.928*blink
    this.ears[i].rotation.z=-d*(.56+breath*.028+stride*.08+(ride?.09:0))
-   this.feet[i].rotation.x=sit?-1.37:ride?d*.31:air>0?d*.44:-stride*.817*d+(dancing?hop*.38*d:0)
+   const foot=this.feet[i],step=!(ride||sit||floating||air>0||dancing)
+   const swing=Math.max(0,Math.cos(this.phase)*d)*run
+   foot.rotation.x=sit?-1.37:ride?d*.31:air>0||floating?d*.44:dancing?hop*.38*d:-stride*.344*d+.28*swing
+   foot.position.z=.011+(step?stride*d*.126:0)
+   foot.position.y=.354+(step?swing*.134-Math.abs(stride)*.042:0)
+   if(step)foot.position.y+=.154*Math.abs(Math.sin(foot.rotation.x))*(foot.rotation.x>0?1:.62)
    const arm=this.arms[i]
    arm.rotation.x=ride?-1.63:sit?-.71:d*stride*.854-.106
    arm.rotation.z=d*(.254+Math.abs(stride)*.11+breath*.038)

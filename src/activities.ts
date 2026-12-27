@@ -34,7 +34,7 @@ export function mount(ui:Hud){
     '<hr><h3>团团的衣橱</h3><div class="palette">'+suits.map((s,i)=>'<button id="suit'+i+'" class="'+(w.suit===i&&avatar?'on':'')+'"><span class="swatch" style="background:#'+s.base.toString(16).padStart(6,'0')+'"></span>'+s.name+'</button>').join('')+'</div>'+
     '<p class="fine" style="margin-top:12px">'+(w.city==='bantian'?'带团团收集散落在街区的 '+w.street.tokens.length+' 颗星光。':'带团团在新街区散步。')+'按 C 切换视角，G 挥手，滚轮调节跟随距离。</p>'+
     '<div class="actions">'+button('wave','挥手','hand')+button('dance','跳舞','music')+(!w.fly&&!w.room?button('scoot',w.ride?'下车':'滑板车','spark'):'')+'</div>'+
-    '<div class="linkrow">'+button('glb','导出团团模型 · GLB','download','linkbtn')+'</div>')
+    '<div class="linkrow">'+button('glb','导出团团 · GLB 含 8 个动作','download','linkbtn')+'</div>')
   const choose=(show:boolean,suit=w.suit)=>{
    ui.close()
    if(w.seated)w.stand()
@@ -52,14 +52,10 @@ export function mount(ui:Hud){
    const btn=el('glb') as HTMLButtonElement
    btn.disabled=true;btn.textContent='正在打包…'
    try{
-    const {GLTFExporter}=await import('three/examples/jsm/exporters/GLTFExporter.js')
-    const copy=w.doll.root.clone(true)
-    copy.visible=true;copy.rotation.set(0,0,0);copy.position.set(0,0,0)
-    copy.traverse(node=>{if(node.name==='contact shadow')node.visible=false})
-    const result=await new GLTFExporter().parseAsync(copy,{binary:true,onlyVisible:true})
-    if(!(result instanceof ArrayBuffer))throw Error()
-    download(new Blob([result],{type:'model/gltf-binary'}),'团团-'+suits[w.suit].name+'.glb')
-    btn.textContent='已导出 GLB 模型'
+    const suit=w.suit
+    const {exportDoll}=await import('./model-export')
+    download(await exportDoll(suit),'团团-'+suits[suit].name+'.glb')
+    btn.disabled=false;btn.textContent='再下载一次 · GLB 含 8 个动作'
    }catch{btn.disabled=false;btn.textContent='导出未完成，点此重试'}
   })
  }
@@ -275,7 +271,7 @@ export function mount(ui:Hud){
    case 'arcade':
     if(w.rainLights){
      const mode=w.rainLights.value=(w.rainLights.value+1)%shows.length
-     w.yaw=0;w.pitch=w.avatar?.353:.56
+     w.yaw=0;w.pitch=w.avatar?.244:.56
      if(mode!==3){w.audio.tone(7+mode*2);w.audio.tone(11+mode,1.42,.21,.055,true)}
      badge(o.id,mode===3?'灯光秀已关闭':'星光雨廊 · '+shows[mode])
     }

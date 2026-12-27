@@ -61,6 +61,7 @@ export class World{
  fly=false
  overview=false
  lookout?:Spot
+ private snapFacing=false
  seated=false
  free=false
  seatBefore?:Point
@@ -71,7 +72,7 @@ export class World{
  yaw=0
  gaze=0
  fov=64
- zoom=4.43
+ zoom=3.59
  pos:Point=[0,0]
  y=1.71
  speed=0
@@ -199,18 +200,21 @@ export class World{
    this.doll.root.visible=true
    this.doll.root.rotation.y=Math.PI-this.yaw+(this.room?.info.angle||0)
    if(!this.fly&&!this.seated)this.pitch=-.14
+   if(this.near?.id==='cat'&&!this.street.cat?.follow){this.yaw=-.389;this.pitch=-.17}
    save('suit',this.suit)
   }else{
    if(!this.fly)this.pitch=.064
+   if(this.near?.id==='cat'&&!this.street.cat?.follow){this.yaw=0;this.pitch=-.443}
    this.ride=false
    if(this.raceIndex>=0)this.stopRace()
   }
+  if(this.seated){this.yaw=on?Math.PI/2-.381:this.sitAngle;this.pitch=on?-.09:0}
   if(this.street.course)this.street.course.visible=on
   this.street.tokens.forEach((token,i)=>token.visible=on&&!this.visited.stars.includes(i))
   this.changed=true
  }
  setPose(pose:Pose,time=2.2){
-  this.pose=pose;this.poseTill=this.t+time
+  this.snapFacing=false;this.pose=pose;this.poseTill=this.t+time
   if(pose==='wave'||pose==='dance'||pose==='cheer')this.doll.root.rotation.y=-this.yaw+(this.room?.info.angle||0)
  }
  signIn(){
@@ -268,7 +272,7 @@ export class World{
   this.changed=true
  }
  resetMotion(){
-  this.input.reset()
+  this.input.reset();this.snapFacing=true
   this.next=undefined;this.nav=[]
   this.stand()
   this.fly=this.ride=this.overview=false;this.lookout=undefined
@@ -323,6 +327,7 @@ export class World{
   this.yaw=o.angle??directions[o.id]??0
   this.pitch=this.avatar?-.124:pitches[o.id]??.071
   if(o.id==='cat'){
+   if(this.avatar){this.yaw=-.389;this.pitch=-.17}
    if(this.street.cat){
     this.street.cat.follow=false
     this.street.cat.current=[...o.at]
@@ -340,7 +345,7 @@ export class World{
   if(this.seated){this.stand();return}
   this.ride=false;this.seated=true
   this.seatBefore=this.pos;this.pos=[9.41,139]
-  this.yaw=-Math.PI/2;this.pitch=0;this.sitAngle=this.yaw
+  this.sitAngle=-Math.PI/2;this.yaw=this.avatar?Math.PI/2-.381:this.sitAngle;this.pitch=this.avatar?-.09:0
  }
  jump(){
   if(this.fly||this.seated||this.air>.001||this.jumpV>0)return
@@ -396,7 +401,7 @@ export class World{
   this.gate.visible=false
  }
  checkPOI(){
-  let best=Infinity,near:Spot|undefined
+  let best=Infinity,near:Spot|undefined,companion:Spot|undefined
   let place=this.room?sceneNames[this.zone]:this.city==='dubai'?'市中心':this.city==='custom'?'自选街区':'星河街区'
   let label=Infinity
   if(this.seated){this.near=findPlace('bench');this.name='花园长椅';return}
@@ -404,7 +409,8 @@ export class World{
    let p=o.at
    if(o.id==='cat'&&this.street.cat)p=this.street.cat.current
    const d=dist(this.pos,p)
-   if(d<best&&d<goalRadius(o)){near=o;best=d}
+   if(o.id==='cat'&&this.street.cat?.follow&&d<goalRadius(o))companion=o
+   else if(d<best&&d<goalRadius(o)){near=o;best=d}
    if(o.zone)continue
    if(d<Math.min(6,goalRadius(o)+.6)&&(!this.fly||this.y<19))this.mark(o.id)
    if(d<label&&d<(o.id==='bench'||o.id==='race'?goalRadius(o):Math.max(22,this.y*.381))&&!(o.id==='cat'&&this.street.cat?.follow)){
@@ -418,7 +424,7 @@ export class World{
   if(place==='星河街区'&&this.pos[1]>86&&this.pos[1]<213&&Math.abs(this.pos[0])<26){place='棕榈大道';this.encounter=findPlace('cat')}
   if(this.raceIndex>=0)place='滑板计时赛'
   this.name=place
-  this.near=this.fly||this.raceIndex>=0||this.next?undefined:near
+  this.near=this.fly||this.raceIndex>=0||this.next?undefined:near??companion
  }
 
  tick(dt:number,force=false){
@@ -466,8 +472,11 @@ export class World{
      this.nav.shift()
      if(!this.nav.length){
       const stop=this.next;this.next=undefined
-      this.yaw=stop.angle??directions[stop.id]??0
-      this.pitch=this.avatar?-.17:pitches[stop.id]??.071
+      if(stop.id!=='walkTo'){
+       this.yaw=stop.id==='cat'&&this.avatar?-.389:stop.angle??directions[stop.id]??0
+       this.snapFacing=true
+      }
+      if(stop.id!=='walkTo')this.pitch=this.avatar?-.17:pitches[stop.id]??.071
       this.message('已到达 · '+stop.name,1900)
       this.audio.tone(9)
      }
@@ -517,13 +526,14 @@ export class World{
   if(this.avatar){
    const doll=this.doll
    let pose:Pose=this.seated?'sit':this.ride?'ride':this.fly?'fly':t<this.poseTill?this.pose:'normal'
-   if(this.speed>.06||this.ride||this.seated){
+   if(this.snapFacing&&!this.seated){doll.root.rotation.y=Math.PI-yaw+baseAngle}
+   else if(this.speed>.06||this.ride||this.seated){
     const targetY=Math.PI-(this.seated?this.sitAngle:this.ride||this.fly?yaw:yawBetween(before,this.pos))+baseAngle
     doll.root.rotation.y+=angleDiff(doll.root.rotation.y,targetY)*(1-Math.exp(-dt*14))
    }else if(force)doll.root.rotation.y=Math.PI-this.yaw+baseAngle
-   doll.root.position.copy(absolute(x,this.fly?this.y-1.17:base+(this.seated?.123:0),z))
+   doll.root.position.copy(absolute(x,this.fly?this.y-.866:base+(this.seated?.192:0),z))
    doll.pose(t,this.speed,pose,this.air,dt)
-   let targetHeight=this.fly?this.y+.11:this.seated?1.22:1.39+this.air*.68
+   let targetHeight=this.fly?this.y+.11:this.seated?1.048:1.089+this.air*.68
    const back=Math.min(this.zoom,this.room&&this.room.name!=='deck'?4.11:8)
    const horizontal=Math.cos(this.pitch)*back
    const yLift=-Math.sin(this.pitch)*back
@@ -540,6 +550,7 @@ export class World{
     camHeight=clamp(targetHeight+yLift*len/horizontal,.48,this.room?.info.h?this.room.info.h-.31:1200)
    }
   }
+  this.snapFacing=false
   cam.position.copy(absolute(camX,camHeight,camZ))
   cam.rotation.set(this.pitch,-yaw+baseAngle,0,'YXZ')
   const ratio=cam.aspect
