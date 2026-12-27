@@ -1,4 +1,5 @@
 import { extent,building,outline, type District,type Point } from './geo'
+import {railCollision} from './shore'
 export const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v))
 export const dist=(a:Point,b:Point)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 export const mix=(a:number,b:number,t:number)=>a+(b-a)*t
@@ -119,7 +120,7 @@ export function makeSpace(map:District,bantian:boolean){
   }
   if(w.t.natural==='water')s.add(w.pts,.1,'水岸')
  }
- if(bantian){bankCollision(s);arcadeCollisions(s)}
+ if(bantian){bankCollision(s);arcadeCollisions(s);railCollision(s)}
  if(bantian)s.add(Array.from({length:72},(_,i)=>hallEdge(i*Math.PI/36,.91)),37,'文化艺术中心')
  return s
 }

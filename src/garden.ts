@@ -1,3 +1,4 @@
+import {inDeck} from './shore'
 import * as T from 'three'
 import {type Point,type District,type Feature,random,roadWidth,extent} from './geo'
 import {Batch,Surfaces,makeMesh,ink,staticMat,shine,bloom,tau,type V3} from './kit'
@@ -106,7 +107,7 @@ export function gardens(scene:T.Group,b:Batch,s:Space,map:District,bt:boolean,ro
   }
   for(let i=0;i<24;i++){
    const z=277+r()*72,x=132+(345-z)*.33-r()*14
-   if(!onRoad(x,z)&&dist([x,z],[162,307])>9&&dist([x,z],[152,322])>8)
+   if(!onRoad(x,z)&&!inDeck(x,z,5)&&dist([x,z],[169,285])>4&&dist([x,z],[163,275])>4)
     garden.tree(x,z,4.3+r()*3.5,i%8===0?3:-1)
   }
  }else{
@@ -126,7 +127,7 @@ export function gardens(scene:T.Group,b:Batch,s:Space,map:District,bt:boolean,ro
  const far=new Batch(scene,420)
  const [xmin,zmin,xmax,zmax]=map.bounds
  const farTree=(x:number,z:number,scale:number,road=true)=>{
-  if(x<xmin||z<zmin||x>xmax||z>zmax||s.hit(x,z,.76)||road&&onRoad(x,z))return
+  if(bt&&inDeck(x,z,6.6)||x<xmin||z<zmin||x>xmax||z>zmax||s.hit(x,z,.76)||road&&onRoad(x,z))return
   const h=scale*(.73+r()*.52),w=h*(.63+r()*.41)
   const dye=leafTints[Math.floor(r()*leafTints.length)]
   garden.grove.plant(0,x,0,z,tau*r(),w/6.4,h/7,w/6.4,dye,r()<.076?0xfa571e:undefined)

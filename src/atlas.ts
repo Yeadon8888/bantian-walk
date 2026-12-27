@@ -1,6 +1,7 @@
 import {type Point,type District,extent,roadWidth,random,outline,building} from './geo'
 import {type City,type Zone,type Spot,featured,findPlace} from './places'
 import {Space,rect,ring,hallEdge,dist} from './space'
+import {boardwalk,shorePath,rails} from './shore'
 import {pools} from './waterside'
 
 type Ctx=CanvasRenderingContext2D
@@ -74,6 +75,11 @@ export class Atlas{
    const {height}=building(f)
    const tint=height>260?'#bb7958':height>77?'#c79a7e':height>32?'#d4aa90':'#d9bda4'
    fill(f.pts,tint,'#f2ece1',1.09)
+  }
+  if(city==='bantian'){
+   line(shorePath,'#fff4d2',5.5)
+   fill(boardwalk,'#d2986c','#fff3d5',1.2)
+   line(rails,'#835836',.95)
   }
   for(const solid of space.solids){
    const {x,z}=solid.b

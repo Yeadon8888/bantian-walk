@@ -29,6 +29,14 @@ function hit(w:World,x:number,y:number){
  let first=32,found:Spot|undefined
  for(const place of w.stops){
   let obj=handles[place.id]
+  if((place.id==='lake'||place.id==='dub2')&&w.street.ducks.length){
+   let nearest=Infinity
+   for(const duck of w.street.ducks){
+    const p=duck.position
+    const distance=ray.distanceSqToPoint(p)
+    if(distance<nearest){nearest=distance;obj=[p.x,p.y+.25,p.z,1.28]}
+   }
+  }
   if(place.id==='cat'&&w.street.cat){
    const [cx,cz]=w.street.cat.current
    obj=[cx,.52,cz,.772]

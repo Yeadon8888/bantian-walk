@@ -145,7 +145,18 @@ test('meet the cat, sit, play the fountain, make tea, transfer and visit the lak
  await expect(p.locator('#alert')).toContainText('青柠乌龙')
  await go(p,'rail');await can(p,'选择站口');await click(p,'use');await click(p,'rail-railA1')
  await where(p,'雅宝站 · A1 口')
- await go(p,'lake');await can(p,'呼唤小黄鸭');await key(p,'e')
+ await go(p,'lake');await can(p,'呼唤小黄鸭')
+ // The ducks drift relative to the camera, so aim along the waterline.
+ const cursor=p.locator('#world')
+ let caught=false
+ for(let x=636;x<1010;x+=24){
+   await p.mouse.move(x,384)
+   if(await cursor.evaluate(o=>o.style.cursor==='pointer')){
+     await p.mouse.click(x,384)
+     caught=true;break
+   }
+ }
+ expect(caught).toBe(true)
  await expect(p.locator('#alert')).toContainText('小鸭子')
 })
 test('export an articulated GLB and finish all nine scooter gates',async({page:p})=>{

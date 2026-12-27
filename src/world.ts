@@ -1,3 +1,4 @@
+import {inDeck,deckLevel} from './shore'
 import * as T from 'three'
 import {type District,type Point,frame,building,extent} from './geo'
 import {Batch,group,v,part,paint,sign} from './kit'
@@ -150,6 +151,7 @@ export class World{
  get groundHeight(){
   if(this.room)return .046
   const [x,z]=this.pos
+  if(this.city==='bantian'&&inDeck(x,z))return deckLevel+.007
   if(this.city==='bantian'&&((x-65)/21.86)**2+((z-115)/11.87)**2<1)return .165
   return .081
  }

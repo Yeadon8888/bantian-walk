@@ -301,6 +301,14 @@ export class Street{
     const x=4.84+i*.78
     b.post(0x4c635e,x,.47,203,.089,.94);b.post(0xf9cf59,x,.792,203,.093,.141)
    }
+   s.block(170,285.2,.3,3.74,2.28,'水库铭牌')
+   bench(b,s,169.42,299.1,1.84)
+   bench(b,s,161.32,316.4,1.96)
+   bench(b,s,149.72,334.51,2.27)
+   lamp(b,168.9,288.9,3.97)
+   lamp(b,164.7,311.1,3.97)
+   lamp(b,156.2,326.7,3.97)
+   lamp(b,142.08,341,3.97)
    for(const [x,z] of stars){
     const p=s.safe([x,z],.68)
     this.line.push(p)
@@ -309,9 +317,7 @@ export class Street{
     part(token,new T.TorusGeometry(.48,.023,6,32),paint(0xffdf6a,-1),[0,0,0])
     this.tokens.push(token)
    }
-   for(const [x1,z1,x2,z2] of [[146,339,168,309],[168,309,176,274]]){
-    s.block((x1+x2)/2,(z1+z2)/2,Math.hypot(x1-x2,z1-z2),.181,1.16,'栏杆',-Math.atan2(z2-z1,x2-x1))
-   }
+
   }else if(city==='dubai'){
    for(const [x,z] of [[-42,96],[-61,102],[-86,86],[-114,106],[-145,118],[-110,63],[9,115]])garden.palm(x,z,7.6)
    wayfinding(scene,b,-42,91,['Burj Khalifa  ↑','Lake   →','←   Palm Walk'])
@@ -332,10 +338,11 @@ export class Street{
    const m=this.ducks[j],a=t*.336-j*.425
    const x=this.city==='dubai'?18+Math.sin(a)*4:193+Math.sin(a)*3.5
    const z=this.city==='dubai'?178+j*1.34:317+j*2.2
-   const tx=this.city==='dubai'?13+j*1.8:181+j*1.7
-   const tz=this.city==='dubai'?153:309+j*1.56
-   m.position.set(mix(x,tx,this.flock)+Math.sin(a*3)*.7,.045+.036*Math.sin(a*8),mix(z,tz,this.flock)+Math.cos(a)*1.6)
-   m.rotation.y=-1.7+Math.sin(a*.68)*.57;m.rotation.z=.09*Math.sin(a*4)
+   const tx=this.city==='dubai'?13+j*1.8:184.8-Math.sin(j*1.32)*1.34-j*.43
+   const tz=this.city==='dubai'?153:307.26+j*2.12
+   m.position.set(mix(x,tx,this.flock)+Math.sin(a*3)*.7,.045+.036*Math.sin(a*8),mix(z,tz,this.flock)+Math.cos(a)*(1.6-this.flock*1.03))
+   const look=this.city==='bantian'?Math.atan2(173.62-m.position.x,308.44-m.position.z):-1.7
+   m.rotation.y=mix(-1.7,look,this.flock)+Math.sin(a*.68)*(.56-.34*this.flock);m.rotation.z=.09*Math.sin(a*4)
   }
  }
 }

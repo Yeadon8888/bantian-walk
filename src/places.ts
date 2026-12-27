@@ -13,7 +13,7 @@ export const items:Spot[]=[
  {id:'work',name:'双子塔 · 西座',icon:'office',at:[-59.12,40.3],action:'进入西座大堂',tip:'乘电梯去 36 层，在窗边的工作室印一张海报',badge:'云端',range:5},
  {id:'tea',name:'COCO Park',icon:'cup',at:[-197,120.7],action:'调一杯果茶',tip:'找橙色条纹棚，给自己调一杯招牌果茶',badge:'夏日橙',range:4.1},
  {id:'deck',name:'双子塔 · 东座',icon:'camera',at:[59.06,40.3],action:'直达观景台',tip:'登上东座，在塔顶拍一张纪念照',badge:'云上见',range:5},
- {id:'lake',name:'雅宝水库',icon:'water',at:[161,308.8],action:'呼唤小黄鸭',tip:'在木栈道吹口哨，叫来一队小黄鸭',badge:'涟漪',range:6,angle:1.96},
+ {id:'lake',name:'雅宝水库',icon:'water',at:[173.62,308.44],action:'呼唤小黄鸭',tip:'在木栈道吹口哨，叫来一队小黄鸭',badge:'涟漪',range:6,angle:1.96},
  {id:'rail',name:'雅宝站 · B 口',icon:'train',at:[-132,116],action:'选择站口',tip:'搭乘想象中的穿梭列车，在不同出口下车',range:5.3},
  {id:'race',name:'滑板起点',icon:'flag',at:[-6.6,155.4],action:'滑板计时赛',tip:'骑滑板依次穿过发光门，试着刷新自己的纪录',range:4.7},
  {id:'bench',name:'花园长椅',icon:'sun',at:[8.1,139],action:'坐下休息',tip:'歇歇脚，抬头看看街景',range:3},
@@ -35,7 +35,7 @@ export const uae:Spot[]=[
 ]
 export const spawn:Record<City,Point>={bantian:[0,153.8],dubai:[-48,94],custom:[0,0]}
 export const race:Point[]=[[-3,138],[3,115],[1,95],[0,81],[-14,80],[-29,81],[-45,83],[-61,86],[-80,98]]
-export const stars:Point[]=[[.4,138.5],[1.5,113],[-3,87.2],[-19,79],[-62,86.2],[-89,102.1],[-123,104],[-158.2,110],[-49,36.9],[53.5,41],[.6,18.3],[14.5,126.2],[5,204],[110,222.2],[151,324.2],[162.3,291.5]]
+export const stars:Point[]=[[.4,138.5],[1.5,113],[-3,87.2],[-19,79],[-62,86.2],[-89,102.1],[-123,104],[-158.2,110],[-49,36.9],[53.5,41],[.6,18.3],[14.5,126.2],[5,204],[110,222.2],[164.63,324.2],[175.95,290.12]]
 export const stationExits:Spot[]=[[-92.12,318.13,'A1'],[-163.66,-7.56,'C2'],[-215.99,243.31,'E1'],[-237.61,292.72,'E2']].map(([x,z,n])=>({id:'rail'+n,at:[Number(x),Number(z)+6],name:'雅宝站 · '+n+' 口',icon:'train',action:'选择站口',tip:'前往其他雅宝站出口',range:5.2}))
 export function places(c:City,zone:Zone='outside'){
  const list=c==='bantian'?items.concat(stationExits):c==='dubai'?uae:[]
@@ -66,7 +66,7 @@ export const views:Record<string,View>={
  court:[88.6,1.7,137.1,65,9.6,115,68],
  music:[14,29,242,-81,21,155,53],
  tea:[-194.2,1.68,127.1,-198.4,2.15,116,66],
- lake:[152.6,1.68,318.4,189,3.6,300,69],
+ lake:[173.63,1.68,308.47,201,.36,320,64],
  bench:[6.92,1.67,141.66,10,1.1,139,64],
  race:[-5.69,1.68,156.9,-5.82,1.86,137,68],
  rail:[-132.4,1.67,121,-133.5,2.12,110,65],
@@ -80,6 +80,6 @@ export const arrival: Record<string,Point>={
  music:[-79,99.35],tea:[-197,123.1],rail:[-132.4,119.69],bench:[7.15,139],
 }
 export const pitches:Record<string,number>={
- arcade:.51,piano:-.15,bench:-.31,cat:-.443,plaza:.115,work:.229,deck:.229,court:.226,photo:-.08,screen:-.154,print:-.118,rail:.108,music:.266,tea:.071,lift:.143,lake:-.038,
+ arcade:.51,piano:-.15,bench:-.31,cat:-.443,plaza:.115,work:.229,deck:.229,court:.226,photo:-.08,screen:-.154,print:-.118,rail:.108,music:.266,tea:.071,lift:.143,lake:-.102,
 }
-export const directions:Record<string,number>={photo:-1.038,music:Math.PI,lake:1.87,bench:Math.PI*.5,work:0,deck:0,tea:0,dub2:2.9}
+export const directions:Record<string,number>={photo:-1.038,music:Math.PI,lake:1.975,bench:Math.PI*.5,work:0,deck:0,tea:0,dub2:2.9}

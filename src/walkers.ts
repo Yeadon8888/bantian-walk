@@ -1,3 +1,4 @@
+import {inDeck,deckLevel} from './shore'
 import * as T from 'three'
 import {Detail,Copies,detailMaterial} from './detail'
 import {type Point,random} from './geo'
@@ -20,7 +21,7 @@ const pavements=[
  [-125,179,-125,121],[-127,103,-127,74],[42,136,19,136],[56,144,91,144],
  [104,136,104,107],[64.96,99,64.96,111],[60,115,49,115],[70,115,82,115],
  [-21,185,-21,159],[-104,194,-31,194],[39,209,94,209],[126,175,126,119],
- [170,280,165,302],[155,319,144,332],[-62,42,-82,42],[-123,66,-88,66],
+ [176.6,280,172.5,302],[168.1,319,154.6,337],[-62,42,-82,42],[-123,66,-88,66],
  [1.61,65,27,65],[-124,80,-88,80],[-183,112,-162,112],[123,50,123,106]
 ]
 function traveler(variant:number){
@@ -119,7 +120,7 @@ export class Walkers{
    const {x,z,yaw,steps,weight}=stroll(w.a,w.b,t+w.shift,w.pace)
    const dist2=(eye.x-x)**2+(eye.z-z)**2+eye.y**2
    if(dist2>175*175||dist2<3.11)continue
-   base.makeRotationY(yaw).scale(s.setScalar(w.scale)).setPosition(x,.052,z)
+   base.makeRotationY(yaw).scale(s.setScalar(w.scale)).setPosition(x,inDeck(x,z)?deckLevel+.017:.052,z)
    draw(7,0,.045,0,0,0xffffff)
    for(const side of [-1,1]){
     const {hip,thigh,kneeZ,kneeY,ankle,along,shin,shoe}=gait(steps/w.scale,side,weight)

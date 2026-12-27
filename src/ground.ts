@@ -40,6 +40,8 @@ function tileSet(type:'stone'|'grass'|'road'|'deck'){
  tex.repeat.setScalar(.237)
  return new T.MeshLambertMaterial({map:tex,vertexColors:true,side:T.DoubleSide})
 }
+import {boardwalk,deckLevel,shorePath} from './shore'
+import {promenade} from './boardwalk'
 import {Water} from './water'
 function path(geom:Surfaces,a:Point,b:Point,width:number,y:number,c:number,cap=.01){
  const l=dist(a,b)
@@ -124,16 +126,10 @@ export function ground(scene:T.Group,b:Batch,map:District,bt:boolean,env:Weather
   }
   cross(-148,110,11.7,.017);cross(-149,8,11.4,.01);cross(-148,211,11.4,0)
   cross(2,223.5,8.4,Math.PI/2);cross(126,223,9,Math.PI/2);cross(-4,-81,14.5,Math.PI/2)
-  // Pocket boardwalk set back from the actual Yabao shoreline.
-  path(deck,[141,336],[163,306],11,.073,0xffffff,3.4)
-  deck.horizontal(ring(163,306,5.47,5.47,24),.073,0xffffff)
-  path(deck,[163,306],[171,274],11,.073,0xffffff,3.5)
-  path(paving,[132,239],[168,290],5.5,.015,0xe4cba3)
-  path(paving,[132,239],[123,224],5.5,.016,0xe4cba3)
-  for(const [ax,az,bx,bz] of [[146,339,168,309],[168,309,176,274]]){
-   for(let i=0;i<=12;i++)b.post(0x8e5636,mix(ax,bx,i/12),.59,mix(az,bz,i/12),.092,1.19)
-   for(const y of [.51,1.1])b.line(0xba7751,[ax,az],[bx,bz],y,.16,.12,staticMat,true)
-  }
+  deck.horizontal(boardwalk,deckLevel,0xffffff)
+  path(paving,shorePath[1],shorePath[2],5.5,.046,0xede2ce)
+  path(paving,shorePath[1],shorePath[0],5.5,.044,0xe4cba3)
+  promenade(scene,b)
   const pl=ring(0,74,10.8,10.8,60)
   paving.horizontal(pl,.043,0xb4c3bb)
   for(let i=0;i<60;i++){
