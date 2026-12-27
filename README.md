@@ -42,6 +42,28 @@
 - 日常游玩使用包内快照。「设置 → 当前街区」可粘贴 WGS84 经纬度或直接包含坐标的 Google 地图长链接。匹配到坂田地标可以直接选精细场景。也可点「载入自选街区」，使用公共 Overpass 服务查询约 830 米见方的 OSM 数据并生成通用街景。数据缺失、未标注屋高或服务限流都会影响效果。游戏只在本地解析链接里的数字，不读取 Google 图像或三维瓦片。
 - 主动查询会把选定范围发给地图服务。进度、设置和自选数据只存在浏览器本地。「数据来源 → 导出地图」保存快照，「当前街区 → 导入快照」可以断网载入。内置坂田快照可单独更新和还原。
 
+### 让一份地图变成街拍游戏
+
+[下载示例 JSON](https://raw.githubusercontent.com/Yeadon8888/bantian-walk/main/docs/examples/bantian-photo.json)，在「设置 → 当前街区 → 导入快照」中打开。示例来自坂田双塔正中 834 米见方的公开地图，包含 135 条线面记录与 25 个点。它会替换上次自选街区，保留坂田精细场景。
+
+- 开场镜头根据建筑高度、朝向和屏幕比例选位置。地图中匹配到双塔的 OSM 编号、地理位置和轮廓时，游戏会用专门制作的塔身和斜冠。其他地块按规则生成，远景和绿化为装饰。
+- 游戏选取最多 6 个街拍点，逐个查找能站立、能走到的位置。打开地图，选东座，点「取景」后切回步行，或选择「步行引导」。走近青色街拍牌按 E 拍地标照。合照可带着楼名下载，印记保存在「收集册」。
+- 其他区域的楼宇标注和可通行状况不同，可能只生成少量拍照点。可以点地图空地设置目的地。「设置 → 当前街区 → 深圳坂田」返回精细场景。
+
+| 自选街区 · 东座街拍牌 | 相机导出的团团合影 |
+|---|---|
+| ![自动生成的街拍点](docs/images/east-board.jpg) | ![地标合影](docs/images/street-photo.jpg) |
+
+示例 JSON 数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，采用 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。示例是[坂田数据](public/data/bantian.json)的局部裁剪。
+
+### 迪拜样区
+
+从哈利法塔的阶梯形外轮廓看第二种城市形态。进入「湖边步道」吹口哨，或者在「棕榈小径」与团团合影。地图覆盖哈利法塔周边约 1.13 公里见方，步行区外为示意远景。
+
+| [日落](https://yeadon8888.github.io/bantian-walk/?dubai&time=sunset) | [夜景](https://yeadon8888.github.io/bantian-walk/?dubai&time=night) |
+|---|---|
+| ![迪拜黄昏](docs/images/dusk-dubai.jpg) | ![哈利法塔夜景](docs/images/night-dubai.jpg) |
+
 ## 开发和验证
 
 使用 Node.js 22.14+ 和支持 WebGL 2 的近期浏览器。首次拉取后执行以下命令。

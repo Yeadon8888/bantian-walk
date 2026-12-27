@@ -19,8 +19,16 @@
 
 进入「设置 → 当前街区」。粘贴十进制纬度、经度，或含坐标的 Google 地图长链接，确认坐标后再载入。点击「附近的精细场景」可直接打开已建模的坂田地标。
 
+**离线也可以试一遍地图生成。** 解压包里的「街拍示例.json」从坂田地图裁出 834 米见方。在「设置 → 当前街区 → 导入快照」里打开它，点「载入快照」。它会替换本机上次自选街区，内置版和本机更新过的坂田主地图会保留。
+
+1. 打开地图，选深圳星河双子塔东座。点「取景」看塔冠，切回步行就到楼下，或用「步行引导」从街区中间走过去。
+2. 找青色街拍牌，点牌子或按 E。选「挥手」给团团拍张地标照，可以下载。这个样区有 6 个街拍点，可在「设置 → 收集册」查看进度。
+3. 点「设置 → 当前街区 → 深圳坂田」回到能进大堂、逛水庭的精细场景。
+
 在线查询会将选中的范围发送给公共 Overpass 服务，地图数据来自 OpenStreetMap。通过「数据来源 → 导出地图」保存快照。下次在「当前街区 → 导入快照」里选这个 JSON 就能离线重开。导入只支持本游戏导出的格式。快照不包含游戏存档。
 
 双塔及艺术中心按公开资料重新建模，周边部分楼高为估算。室内、木棉水庭、雨廊、游戏商店和栈道是艺术创作。游戏不提供现实导航或实时人车信息。
+
+街拍示例数据 © OpenStreetMap contributors，按 ODbL 1.0 许可提供。源数据为本游戏坂田快照的子集。[许可](https://opendatacommons.org/licenses/odbl/1-0/) · [可单独下载示例](https://raw.githubusercontent.com/Yeadon8888/bantian-walk/main/docs/examples/bantian-photo.json)
 
 [在线版](https://yeadon8888.github.io/bantian-walk/) · [项目和资料](https://github.com/Yeadon8888/bantian-walk) · © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [素材署名和数据说明](https://github.com/Yeadon8888/bantian-walk/blob/main/public/data/README.md)
