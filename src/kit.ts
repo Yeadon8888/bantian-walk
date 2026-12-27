@@ -28,7 +28,7 @@ export function texture(width:number,height:number,draw:(g:CanvasRenderingContex
 }
 const white='white'
 const shadeMap=texture(128,128,g=>{const a=g.createRadialGradient(64,64,2,64,64,64);a.addColorStop(0,white);a.addColorStop(.45,'rgba(255,255,255,.72)');a.addColorStop(.8,'rgba(255,255,255,.2)');a.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=a;g.fillRect(0,0,128,128)})
-const shade=new T.MeshBasicMaterial({map:shadeMap,color:0x252142,transparent:true,opacity:.26,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})
+export const shade=new T.MeshBasicMaterial({map:shadeMap,color:0x252142,transparent:true,opacity:.26,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})
 export function shadow(parent:T.Object3D,x:number,y:number,z:number,w:number,d:number){
  const m=new T.Mesh(geo.plane,shade);m.position.set(x,y,z);m.scale.set(w,d,1);m.rotation.x=-Math.PI/2;m.renderOrder=2;parent.add(m);return m
 }

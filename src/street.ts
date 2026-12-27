@@ -4,7 +4,9 @@ import {Batch,group,sign,part,ribbon,paint,ink,bloom,staticMat,shine,shadow,tau,
 import {Space,dist,mix,clamp,angleDiff} from './space'
 import {findPlace,stationExits,spawn,stars,type City} from './places'
 import {glow,wash} from './lighting'
-import {star,glint} from './doll'
+import {Plaza} from './fountain'
+import type {AudioBus} from './soundtrack'
+import {glint} from './doll'
 import {type Garden} from './garden'
 import type {Weather} from './sky'
 const ivory=0xfff1cf, yellow=0xffc14c,iron=0x264054,blue=0x147784,orange=0xf97036,pale=0xebeada
@@ -163,51 +165,6 @@ function shops(scene:T.Group,b:Batch,s:Space){
  for(const [x,z,c,n,en] of [[-101,57,1,'山谷面包店','VALLEY   BREAD'],[-113,57,3,'风的书店','THE   BOOK   SHOP'],[-125,57,4,'榕树冰室','ICE   CLUB'],[78,72,2,'桃子商店','MOMO   STORE'],[95,72,1,'青橘咖啡','CITRUS   COFFEE']] as const)booth(scene,b,s,x,z,c,n,en)
  for(const [x,z,c] of [[-104,68,0x4db48b],[-117,72,0xffb434],[83,83,0xff8e77],[94,84,0x39bead]])parasol(b,s,x,z,c)
 }
-function torus(parent:T.Object3D,x:number,y:number,z:number,r:number,thick:number,col:number){
- return part(parent,new T.TorusGeometry(r,thick,7,64),col,[x,y,z],[1,1,1],[Math.PI/2,0,0])
-}
-export class Plaza{
- jets:T.Group
- particles:T.InstancedMesh
- centerpiece:T.Group
- on=false; flow=0
- constructor(public root:T.Group,b:Batch,s:Space){
-  this.jets=group(root);this.centerpiece=group(root,0,2.12,0);root.position.set(0,0,74)
-  b.shape('disc',0xbcbbac,0,.224,74,8.4,.38,8.4)
-  b.shape('disc',0x4bbbd0,0,.446,74,8,.085,8,0,0,0,shine)
-  torus(root,0,.449,0,4.08,.157,ivory)
-  b.post(0xe3be6c,0,.876,74,.63,1.07)
-  wash(b,0,74,16,0x52c9f3,.36);glow(b,0,2.26,74,6,0xffbd50,.88)
-  glint(this.centerpiece,0,0,0,2.31)
-  for(let j=0;j<8;j++){
-   const a=j*tau/8;const g=glint(root,3.11*Math.sin(a),.672,3.11*Math.cos(a),.36,ivory);g.rotation.y=a
-  }
-  s.circle(0,74,4.21,1.82,'星泉')
-  this.particles=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshBasicMaterial({color:0xc3f8ff,transparent:true,opacity:.83}),288)
-  this.particles.frustumCulled=false
-  this.jets.add(this.particles);this.jets.visible=false
- }
- update(t:number){
-  this.centerpiece.rotation.y=t*.7;this.centerpiece.rotation.z=Math.sin(1.7*t)*.16
-  this.centerpiece.position.y=2.44+.23*Math.sin(2.6*t)+this.flow
-  this.flow=mix(this.flow,this.on?1:0,.16)
-  this.jets.visible=this.flow>.02
-  if(!this.jets.visible)return
-  const m=new T.Matrix4()
-  for(let j=0;j<16;j++){
-   const a=j*tau/16
-   const hm=1.72+.47*Math.cos(t*4+2*j)+(j%2)*.89
-   for(let i=0;i<18;i++){
-    const p=(i/18+t*.79)%1,r=3.61-p*2.38
-    const h=.45+Math.sin(p*Math.PI)*hm*this.flow
-    m.makeScale(.049,.124,.049);m.setPosition(r*Math.cos(a),h,r*Math.sin(a))
-    this.particles.setMatrixAt(j*18+i,m)
-   }
-  }
-  this.particles.instanceMatrix.needsUpdate=true
- }
-}
-
 export class Kitten{
  root=new T.Group();head=group(this.root,0,.57,.167);tail=group(this.root,0,.402,-.303)
  paws:T.Group[]=[];current:Point=[2.23,149.8];follow=false;trail:Point[]=[]
@@ -363,9 +320,9 @@ export class Street{
   }
   if(city!=='custom')for(let i=0;i<5;i++)this.ducks.push(duck(scene,i?.987:1.53,i===0))
  }
- update(t:number,dt:number,player:Point,env:Weather){
+ update(t:number,dt:number,player:Point,env:Weather,audio:AudioBus,eye:T.Vector3){
   this.cat?.update(t,dt,player,this.space)
-  this.fountain?.update(t)
+  this.fountain?.update(t,dt,env,Math.hypot(eye.x,eye.y,eye.z-74),audio)
   lampMat.color.set(0xfff1d7).lerp(new T.Color(0xffcd61),env.level)
   for(const [i,o] of this.tokens.entries()){
    o.rotation.y=t*1.7+i*.36;o.rotation.z=.22*Math.sin(t*2.3+i);o.position.y=1.12+.168*Math.sin(t*2.2+i*.6)

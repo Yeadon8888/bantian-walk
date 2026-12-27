@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {type Weather,common} from './sky'
 import {makeMesh,v,up,Surfaces} from './kit'
+import {ring} from './space'
 import {pools} from './waterside'
 import {type Point,extent} from './geo'
 
@@ -29,6 +30,7 @@ export class Water{
  build(city:T.Group,bt:boolean){
   if(bt){
    for(const p of pools())this.add(p,.082)
+   this.add(ring(0,74,4.06,4.06,96),.138)
   }
   if(this.surfaces.pos.length){
    const mat=new T.ShaderMaterial({
@@ -70,6 +72,12 @@ export class Water{
      vec3 floorColor=mix(vec3(.091,.442,.48),vec3(.06,.382,.418),sea);
      floorColor*=.78+value(p.xz*.24)*.36+n.y*.23;
      floorColor+=vec3(.09,.149,.147)*k*pow(sat(abs(w.y)*2.),2.);
+     if(p.y>.109){
+      float dStar=length(p.xz-vec2(0.,74.));
+      float cell=abs(fract((dStar+(n.x+.5)*.064)*6.3)-.5);
+      floorColor+=vec3(.1,.215,.15)*(.76+.21*smoothstep(.4,.48,cell));
+      floorColor+=vec3(.14,.31,.29)*smoothstep(.79,1.,cos(dStar*8.-clockT*3.4+3.4*n.y))*(.48+night);
+     }
      floorColor*=1.-.72*night;
      vec3 c=mix(floorColor,image*vec3(.88,.945,.942),gloss);
      c+=vec3(.94,.717,.45)*pow(sat(dot(R,sunshine)),420.)*(1.-night);

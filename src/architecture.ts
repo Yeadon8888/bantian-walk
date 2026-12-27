@@ -1,3 +1,4 @@
+import {glow,wash} from './lighting'
 import {sidePlaza,facadeDetails} from './district'
 import {Porticos} from './portico'
 import * as T from 'three'
@@ -69,9 +70,9 @@ void main(){
  if(office){
   vec3 tint=mix(vec3(.215,.424,.497),vec3(.445,.548,.637),hash(vec2(seed,1.)));
   if(H<100.) tint=mix(tint,vec3(.399,.431,.434),.53);
-  if(twin) tint=vec3(.523,.617,.688);
+  if(twin) tint=vec3(.549,.67,.718);
   color=glaze*(tint+.27);
-  if(twin) color=mix(color,vec3(.016,.064,.097),.259);
+  if(twin) color=mix(color,vec3(.012,.056,.103),.212);
   color= mix(color,vec3(.03,.105,.23)+glaze*.137,night);
   float drapes=step(.81,h)*step(.45,fp.y)+step(.82,unit)*.44;
   color+=(h-.55)*.082*dots+drapes*vec3(.079,.074,.066)*dots;
@@ -103,6 +104,13 @@ void main(){
    color*=1.-.22*smoothstep(.73,.98,fp.y)*dots;
    color+=pow(sat(dot(R,sunshine)),50.)*vec3(.69,.673,.49)*(1.-night);
    color+=vec3(1.,.732,.495)*.26*pow(sat(dot(R,sunshine)),8.)*dusk;
+   // The reflection of the long southern sky rolls around the curved glass edges.
+   color+=vec3(.208,.194,.159)*pow(sat(dot(R,normalize(vec3(.65,.13,.73)))),12.)*(1.-night);
+   color*=.933+.067*smoothstep(.28,.86,fres);
+   if(y>349.)color=mix(color,vec3(.31,.37,.43),.31*(1.-night));
+   float stack=1.-smoothstep(.23,.7,abs(fract((y-1.64)/77.)-.962)*77.);
+   color+=vec3(.49,.632,.72)*stack*night;
+   color+=vec3(.061,.166,.235)*smoothstep(329.,361.,y)*night;
   }else{
    float metal=step(.931,fp.y)*step(.43,fract(seed*8.22));
    color=mix(color,mix(vec3(.68,.747,.788),vec3(.07,.109,.199),night),metal*.84);
@@ -214,6 +222,17 @@ function glassTower(x:number,z:number,walls:Surfaces,bands:Surfaces,b:Batch,dir:
   if(row&&j)quad(bands,k,n+1)
   if(row===1&&j<n)crown.push([u,w])
  }
+ for(let j=0;j<n;j++){
+  const a=tau*j/n,[u,w]=twinPoint(x,z,1,a,.185)
+  const Y=364.2+dir*(u-x)*.175
+  const [tx,tz]=twinPoint(x,z,1,(j+1)*tau/n,.185),ty=364.2+dir*(tx-x)*.175
+  b.bar(0xe7f5fd,[u,Y-.148,w],[tx,ty-.148,tz],.246,'cube',ink,false,.18)
+  b.bar(0x3b505e,[u,355.36,w],[u,Y-.368,w],j%3?.083:.19,'cube',shine,false)
+  if(j%12===0){
+   b.post(0xbb4043,u,Y+.139,w,.122,.284,ink,false)
+   glow(b,u,Y+.256,w,2.72,0xff3224,.97)
+  }
+ }
  bands.horizontal(crown,358.5,0x8294a1)
  b.box(0x5a6a77,x,359.45,z,20,1.9,18,.5)
  for(let k=-2;k<=2;k++)b.box(0xd7e0df,x+k*3,360.57,z,2,.36,12)
@@ -226,31 +245,68 @@ function glassTower(x:number,z:number,walls:Surfaces,bands:Surfaces,b:Batch,dir:
 export function artCenter(scene:T.Group,b:Batch){
  const shell=new Surfaces(),glass=new Surfaces(),roof=new Surfaces()
  const n=152
- const rim=(a:number,i:number)=>{
-  const t=i/13
-  return 8.91+24.23*t+Math.sin(3*a+.7+t*1.68)*3.95+Math.cos(2*a+1.55)*2.95+Math.sin(a+2.4)*1.67
- }
- const skirt=(a:number,t:number)=>.94+.182*Math.pow(Math.sin(t*1.72),.93)+.075*Math.cos(3*a-1.+t)
+ // The lower skirt and upper louvres part around a continuous ribbon window.
+ const rim=(a:number,t:number)=>9.15+24.1*t+3.43*Math.sin(3*a+.79+t*1.63)+
+   2.86*Math.cos(2*a+1.72)+1.92*Math.sin(a+2.38)+.96*Math.sin(a*6-.46*t)
+ const skirt=(a:number,t:number)=>.962+.147*Math.sin(t*1.8)+.069*Math.cos(3*a-.7+t)
  const inner=Array.from({length:n},(_,i)=>hallEdge(i/n*tau,.89))
  prism(glass,roof,inner,0,26,[2,3,26],0x707d81)
- for(let i=0;i<13;i++){
+ const [x,z]=theatre
+ const shape=(angle:number,layer:number,top:boolean)=>{
+  const open=.5+.5*Math.cos(3*angle-1.65)
+  const split=.245+.08*Math.cos(3*angle+.351)
+  const ray=.081+.111*open
+  const lo=layer===0?0:split+ray+(layer-1)*(1-split-ray)/9
+  const thick=layer===0?split:(1-split-ray)/9*(.96-.51*Math.pow(open,1.48))
+  const t=lo+(top?thick:0)
+  const f=skirt(angle,t)+(layer===0?.017-.041*Number(top):layer*.0017)
+  const [u,w]=hallEdge(angle,f)
+  return v(u,rim(angle,t),w)
+ }
+ for(let i=0;i<10;i++){
+  const back=new Surfaces()
   for(let row=0;row<4;row++)for(let j=0;j<=n;j++){
-   const a=j/n*tau,t=(i+(row>=2?.79:0))/13
-   const thick=clamp(.91+.16*Math.sin(2*a+t*4.3)+.136*Math.cos(5*a)+.231*Math.cos(t*7),.36,1)
-   const scale=skirt(a,t)-(row===0||row===3?.073:0)
-   const [x,z]=hallEdge(a,scale)
-   const y=mix(rim(a,i),rim(a,i+1),row>=2?thick:0)
-   const k=shell.vertex(x,y,z,[Math.cos(a),row===0?-2.6:row===3?1.72:.042,Math.sin(a)],j/1.16,y*.66,undefined,new T.Color(row===0?0x354758:row===1?0xa1acb3:row===3?0x757e84:0xd2dadd))
+   const a=j/n*tau,top=row>1
+   const p=shape(a,i,top),q=shape(a+.002,i,top),base=shape(a,i,false)
+   const across=q.sub(p).normalize(),rise=shape(a,i,true).sub(base).normalize()
+   const N=new T.Vector3().crossVectors(rise,across).normalize()
+   if(row===0||row===3){
+    p.x+=(x-p.x)*.071;p.z+=(z-p.z)*.071
+    N.copy(rise).multiplyScalar(row===0?-1:1)
+   }
+   const c=[0x394d5c,i?0xc1ccd4:0xd9dfe4,i?0xf4f8ff:0xbfcdd9,0x949fa5][row]
+   const k=shell.vertex(p.x,p.y,p.z,N.toArray(),j*.85,p.y*.657,undefined,new T.Color(c))
    if(j&&row)quad(shell,k,n+1)
+   if(row===0||row===3){
+    const end=i===9?shape(a,i,true):shape(a,i+1,false)
+    const start=shape(a,i,true)
+    const pp=top?end:start
+    const id=back.vertex(mix(pp.x,x,.056),pp.y,mix(pp.z,z,.056),[Math.cos(a),0,Math.sin(a)],j*.85,pp.y*.61,undefined,new T.Color(0x193444))
+    if(top&&j)quad(back,id,n+1)
+   }
+  }
+  if(i<9){
+   const m=makeMesh(scene,back.build(),roofs,false)
+   m.name='百叶间的深色内衬'
   }
  }
- const [x,z]=theatre
  for(let row=0;row<3;row++)for(let j=0;j<=n;j++){
   const a=tau*j/n
   const [u,w]=hallEdge(a,row===0?skirt(a,1)-.028:row===1?.908:.843)
-  const y=row===0?rim(a,13)-.22:row===1?rim(a,13)-1.31:25.74
+  const y=row===0?rim(a,1)-.22:row===1?rim(a,1)-1.31:25.74
   const k=shell.vertex(u,y,w,[Math.cos(a)*.1,1,Math.sin(a)*.1],j/1.16,row,undefined,new T.Color(row===0?0xced4d1:row===1?0x8f999f:0x545f64))
   if(row&&j)quad(shell,k,n+1)
+ }
+ for(let j=0;j<n;j++){
+  const a=tau*j/n
+  const p=shape(a,0,true),q=shape(a,1,false)
+  p.x=mix(p.x,x,.052);p.z=mix(p.z,z,.052)
+  q.x=mix(q.x,x,.052);q.z=mix(q.z,z,.052)
+  b.bar(0x8eabad,p.toArray(),q.toArray(),.081,'cube',shine,false)
+  if(j%6===0){
+   glow(b,p.x,p.y+.15,p.z,3.5,0xffbd76,.37)
+   wash(b,p.x,p.z,11,0x7db3fa,.139)
+  }
  }
  const mat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,metalness:.38,roughness:.29})
  mat.onBeforeCompile=shader=>{
@@ -258,7 +314,8 @@ export function artCenter(scene:T.Group,b:Batch){
    shader.fragmentShader='varying vec2 panelUv;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec2 grid=abs(fract(panelUv)-.5);
    float tiling=(1.-smoothstep(.04,.52,fwidth(panelUv.x)));
-   diffuseColor.rgb*=1.-.29*smoothstep(.472,.50,max(grid.x,grid.y))*tiling+.084*sin(dot(floor(panelUv),vec2(48.,37.4)));
+   diffuseColor.rgb*=1.-.326*smoothstep(.464,.498,max(grid.x,grid.y))*tiling+.073*sin(dot(floor(panelUv),vec2(48.,37.4)));
+   diffuseColor.rgb+=.032*tiling*sin(157.*panelUv.x);
    `)
  }
  // Raised skylight, maintenance bands and a recessed shaded roof deck.

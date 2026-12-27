@@ -9,6 +9,8 @@ import {roomInfo,type RoomName} from './rooms-layout'
 import {sideBlocks} from './district'
 import {portalBarriers} from './portico'
 import {readyMaps} from './materials'
+import {Walkers} from './walkers'
+import {Traffic} from './traffic'
 import {Street} from './street'
 import {places,findPlace,featured,goalRadius,views,flights,pitches,arrival,directions,sceneNames,race,type Spot,type View,type City,type Zone} from './places'
 import {plan} from './nav'
@@ -38,6 +40,8 @@ export class World{
  sky:Weather
  ports
  street:Street
+ traffic?:Traffic
+ walkers?:Walkers
  garden
  pool
  court?:Court
@@ -55,6 +59,7 @@ export class World{
  ride=false
  fly=false
  overview=false
+ lookout?:Spot
  seated=false
  free=false
  seatBefore?:Point
@@ -121,7 +126,7 @@ export class World{
   this.pool=pool
   this.garden=gardens(this.district,b,this.outdoor,data,bt,roadList)
   this.street=new Street(this.district,b,this.outdoor,data,city,this.garden)
-  if(bt)this.court=new Court(this.district,b)
+  if(bt){this.court=new Court(this.district,b);this.traffic=new Traffic(data,this.district,sky);this.walkers=new Walkers(this.outdoor,this.district,sky)}
   buildLights(b,sky)
   b.flush()
   this.gate=group(this.district)
@@ -264,7 +269,7 @@ export class World{
   this.input.reset()
   this.next=undefined;this.nav=[]
   this.stand()
-  this.fly=this.ride=this.overview=false
+  this.fly=this.ride=this.overview=false;this.lookout=undefined
   this.air=this.jumpV=this.speed=0
   this.poseTill=0
   this.stopRace()
@@ -277,8 +282,8 @@ export class World{
  enter(zone:RoomName){
   this.resetMotion();this.setRoom(zone)
   const info=roomInfo[zone]
-  this.pos=[...info.start];this.yaw=0
-  this.pitch=this.avatar?-.09:zone==='lobby'?.23:zone==='concert'?.069:zone==='deck'?-.21:-.078
+  this.pos=[...info.start];this.yaw=zone==='deck'?1.75:0
+  this.pitch=this.avatar?-.09:zone==='lobby'?.23:zone==='concert'?.069:zone==='deck'?-.222:-.078
   this.fov=zone==='lobby'?76:70
   this.checkPOI()
  }
@@ -291,20 +296,20 @@ export class World{
   this.pitch=this.avatar?-.146:.07
   this.fov=67
  }
- view(vals:View,aerial=false){
+ view(vals:View,aerial=false,lookout?:Spot){
   this.resetMotion()
   const [x,y,z,u,h,w,fov]=vals
   this.pos=aerial?[x,z]:this.activeSpace.safe([x,z],.54)
   this.y=y;this.yaw=Math.atan2(u-x,z-w)
   this.pitch=Math.atan2(h-y,Math.hypot(x-u,z-w))
-  this.fov=fov;this.fly=aerial;this.overview=aerial
+  this.fov=fov;this.fly=aerial;this.overview=aerial;this.lookout=lookout
   if(this.avatar&&!aerial)this.pitch=-.137
   this.checkPOI()
  }
  takeView(o:Spot){
   if(this.zone!==(o.zone||'outside'))this.setRoom(o.zone||'outside')
   if(flights[o.id])this.view(flights[o.id],true)
-  else if(views[o.id])this.view(views[o.id])
+  else if(views[o.id]){const high=views[o.id][1]>4;this.view(views[o.id],high,high?o:undefined)}
   else this.arrive(o)
   if(!o.zone)this.mark(o.id)
   this.encounter=o
@@ -346,7 +351,8 @@ export class World{
    this.resetMotion();this.y=Math.max(this.y,8.7)
    this.fly=true;this.pitch=-.25;this.fov=64
   }else if(this.overview){
-   if(this.city==='custom'){
+   if(this.lookout)this.arrive(this.lookout)
+   else if(this.city==='custom'){
     const [u,r]=this.outdoor.safe([0,0],.8,540)
     this.view([u,1.7,r,u,4,r-20,70])
    }else this.view(this.city==='dubai'?views.dub1:views.cat)
@@ -403,7 +409,8 @@ export class World{
     label=d;place=o.name;this.encounter=o
    }
   }
-  if(this.overview&&this.city!=='custom'){place=this.city==='dubai'?'哈利法塔':'双塔全景';this.mark(this.city==='dubai'?'dub1':'vista')}
+  if(this.overview&&this.lookout){place=this.lookout.name}
+  else if(this.overview&&this.city!=='custom'){place=this.city==='dubai'?'哈利法塔':'双塔全景';this.mark(this.city==='dubai'?'dub1':'vista')}
   if(this.fly&&!this.overview&&this.y>130)place=this.city==='bantian'?'星河双子塔':this.city==='dubai'?'迪拜市中心':'自选街区'
   if(place==='星河街区'&&Math.hypot((this.pos[0]-65)/42,(this.pos[1]-115)/26)<1.2)place='木棉水庭'
   if(place==='星河街区'&&this.pos[1]>86&&this.pos[1]<213&&Math.abs(this.pos[0])<26){place='棕榈大道';this.encounter=findPlace('cat')}
@@ -417,7 +424,8 @@ export class World{
   const input=this.isPaused?noMove:this.input.read()
   const turning=!!(input.dx||input.dy||input.turn||input.tilt||input.zoom)
   const walking=!!(input.x||input.z||this.fly&&input.up)
-  if(walking||turning){this.changed=true;this.overview=false}
+  if(walking||input.dx||input.dy||input.turn||input.tilt){this.changed=true;this.overview=false;this.lookout=undefined}
+  if(input.zoom)this.changed=true
   if(walking&&this.seated)this.stand()
   if(walking&&this.next){this.nav=[];this.next=undefined}
   this.yaw+=(input.dx+input.turn*dt*1.72)
@@ -542,8 +550,10 @@ export class World{
   if(this.district.visible){
    this.garden.grove.update(cam.position,this.quality===0?.67:this.quality===2?1.23:.98)
    this.ports?.update(t)
+   this.walkers?.update(t,cam.position)
+   this.traffic?.update(dt,cam.position,this.quality,this.room||this.fly?undefined:this.pos)
    this.court?.update(t,this.sky)
-   this.street.update(t,dt,this.room||this.fly?this.street.cat?.current||this.pos:this.pos,this.sky)
+   this.street.update(t,dt,this.room||this.fly?this.street.cat?.current||this.pos:this.pos,this.sky,this.audio,cam.position)
   }
   this.room?.update(t,this.visited.theme,this.lit,this.visited.printed)
   const refresh=this.sky.sun.target.position.distanceToSquared(this.lastCenter)>1||this.avatar||t-this.lastShadows>.76
@@ -554,6 +564,29 @@ export class World{
   }
   this.renderer.shadowMap.autoUpdate=false
   this.draw()
+ }
+ /** Render an optical view to the photo buffer, then restore the walking camera. */
+ capture(g:CanvasRenderingContext2D,lens?:View){
+  const cam=this.camera
+  const position=cam.position.clone(),angle=cam.rotation.clone()
+  const {fov,near}=cam
+  try{
+   if(lens){
+    const [x,y,z,u,h,d,field]=lens
+    cam.position.set(x,y,z);cam.lookAt(u,h,d)
+    cam.fov=field;cam.near=1.21
+    cam.updateProjectionMatrix();cam.updateMatrixWorld()
+   }
+   this.drawFrame(true)
+   g.drawImage(this.canvas,0,0)
+  }finally{
+   if(lens){
+    cam.position.copy(position);cam.rotation.copy(angle)
+    cam.fov=fov;cam.near=near
+    cam.updateProjectionMatrix();cam.updateMatrixWorld()
+    this.drawFrame(true)
+   }
+  }
  }
  drawFrame(force=false){
   if(this.district.visible)this.sky.bake(this.city==='dubai'?[-45,20,94]:[0,17,64])

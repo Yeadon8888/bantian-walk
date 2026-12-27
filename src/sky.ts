@@ -125,11 +125,11 @@ export class Weather{
   const n=this.level,w=this.warm
   const u=this.u
   u.night.value=n;u.clockT.value=t;u.dusk.value=w
-  u.air.value=this.desert?.00091:.000672
+  u.air.value=this.desert?.00091:.000545
   u.haze.value.set(this.desert?.991:.779,this.desert?.924:.846,this.desert?.82:.921).lerp(v(.988,.787,.63),w).lerp(v(.134,.206,.352),n)
   const fog=this.scene.fog as T.FogExp2
   fog.color.setRGB(...u.haze.value.toArray(),T.SRGBColorSpace)
-  fog.density=this.desert?.00114:.000858
+  fog.density=this.desert?.00114:.000704
   u.sunshine.value.set(.52-w*.939,.839-w*.605,.484-w*1.356).normalize()
   this.sky.position.copy(cam.position)
   const radius=this.indoors?18:cam.position.y>50?Math.min(600,Math.ceil(cam.position.y/45)*124):cam.position.y>13?150:75

@@ -30,7 +30,7 @@ export class Hud{
  openMap=()=>{}
  mapOptions=()=>{}
  settings=()=>{}
- photo=()=>{}
+ photo=(lens='')=>{}
  picker=()=>{}
  interact=(s:Spot)=>{}
  reward=(id:string)=>{}
@@ -127,9 +127,9 @@ export class Hud{
  fly(on:boolean){
   const w=this.game
   if(w.room){if(on)this.change(()=>w.leave());return}
-  const entry=w.overview
+  const entry=w.overview,lookout=w.lookout
   w.toggleFly(on)
-  this.message(on?'飞行 · Q 下降，E 上升':entry?w.city==='dubai'?'步行 · 哈利法塔':w.city==='bantian'?'步行 · 棕榈大道':'自选街区 · 步行':'已落地',1720)
+  this.message(on?'飞行 · Q 下降，E 上升':entry&&lookout?'步行 · '+lookout.name:entry?w.city==='dubai'?'步行 · 哈利法塔':w.city==='bantian'?'步行 · 棕榈大道':'自选街区 · 步行':'已落地',1720)
   this.render()
  }
  cancel=()=>{

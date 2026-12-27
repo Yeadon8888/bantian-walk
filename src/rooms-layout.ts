@@ -6,7 +6,7 @@ export const roomInfo:Record<RoomName,{w:number;d:number;h:number;x:number;y:num
  lobby:{w:31,d:21,h:13.7,x:-59.12,y:0,z:1.1,angle:0,start:[0,4.77],exit:'work'},
  studio:{w:24,d:19,h:4.38,x:-59.12,y:164.2,z:42.04,angle:Math.PI,start:[0,4.64],exit:'work'},
  concert:{w:26,d:21,h:10.8,x:-82,y:0,z:149,angle:0,start:[0,4.22],exit:'music'},
- deck:{w:27,d:25,h:0,x:59.06,y:369.1,z:-.98,angle:Math.PI,start:[0,4.47],exit:'deck'}
+ deck:{w:27,d:25,h:0,x:59.06,y:369.1,z:-.98,angle:Math.PI,start:[11.78,-5.48],exit:'deck'}
 }
 export function layout(name:RoomName){
  const {w,d}=roomInfo[name],s=new Space([-.5*w+.18,-.5*d+.18,.5*w-.18,.5*d-.18])

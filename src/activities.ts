@@ -5,7 +5,7 @@ import {clockNames} from './world'
 import {icon} from './icons'
 import {suits} from './doll'
 import {posterNames} from './rooms'
-import {stationExits,findPlace,featured,places,type Spot} from './places'
+import {lenses,stationExits,findPlace,featured,places,type Spot} from './places'
 import {type District,query,convert,square,origin,bbox} from './geo'
 import {parseCoordinate} from './coordinates'
 import {checkImported} from './validation'
@@ -268,7 +268,7 @@ export function mount(ui:Hud){
    case 'plaza':
     if(s.fountain){
      s.fountain.on=!s.fountain.on
-     if(s.fountain.on){badge('plaza','音乐喷泉已开启');w.audio.bells()}else ui.message('喷泉已关闭')
+     if(s.fountain.on){badge('plaza','音乐喷泉已开启')}else ui.message('喷泉已关闭')
     }
     break
    case 'court':
@@ -279,7 +279,8 @@ export function mount(ui:Hud){
    case 'work':ui.change(()=>w.enter('lobby'));break
    case 'lift':ui.change(()=>{w.enter('studio');w.audio.success();ui.message('36F · 工作室，左侧选色，右侧打印',3500)});break
    case 'deck':ui.change(()=>w.enter('deck'));break
-   case 'photo':case 'dub3':ui.photo();break
+   case 'photo':ui.photo('星空广场');break
+   case 'dub3':ui.photo();break
    case 'music':ui.change(()=>w.enter('concert'));break
    case 'piano':piano();break
    case 'screen':printPanel();break
@@ -295,13 +296,14 @@ export function mount(ui:Hud){
    default:if(o.icon==='exit')ui.change(()=>w.leave())
   }
  }
- ui.photo=()=>{
-  if(ui.mode)return
+ let lensEarned=false
+ ui.photo=(lens='')=>{
+  if(ui.mode&&ui.mode!=='photo')return
+  if(!ui.mode)lensEarned=false
   const canvas=document.createElement('canvas')
-  w.drawFrame(true)
   canvas.width=w.canvas.width;canvas.height=w.canvas.height
   const g=canvas.getContext('2d')!
-  g.drawImage(w.canvas,0,0)
+  w.capture(g,lenses[lens])
   const font=Math.max(11,Math.floor(canvas.width*.009))
   g.font=font+'px system-ui';g.textAlign='right';g.textBaseline='bottom'
   g.shadowColor='#000';g.shadowBlur=5;g.fillStyle='white'
@@ -310,10 +312,14 @@ export function mount(ui:Hud){
   const dl='Bantian-'+w.city+'-'+Date.now()+'.jpg'
   const isDeck=w.zone==='deck'
   const earned=isDeck?w.mark('deck',true):w.city==='dubai'&&w.near?.id==='dub3'?w.mark('dub3',true):false
-  ui.dialog('photo',w.name+' · '+clockNames[w.sky.mode],
+  if(earned)lensEarned=true
+  const targets=Object.keys(lenses)
+  ui.dialog('photo',(lens?'观景镜':w.name)+' · '+clockNames[w.sky.mode],
     '<img id="shot" alt="漫游照片" src="'+src+'">'+
-    (earned?'<p class="fine">已获得「'+(isDeck?'云上见':'旅人')+'」印记</p>':'')+
+    (lens?'<div class="choices lenses">'+targets.map((n,i)=>choice('lens'+i,n,'',n===lens)).join('')+'</div>':'')+
+    (lensEarned?'<p class="fine">已获得「'+(isDeck?'云上见':'旅人')+'」印记</p>':'')+
     '<div class="actions">'+button('backPhoto','继续漫游','back')+'<a class="filled" href="'+src+'" download="'+dl+'">'+icon('download',17)+'保存照片</a></div>','photograph')
+  if(lens)targets.forEach((n,i)=>listen('lens'+i,()=>ui.photo(n)))
   listen('backPhoto',ui.close)
  }
 }

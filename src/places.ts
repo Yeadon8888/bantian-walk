@@ -8,7 +8,7 @@ export const items:Spot[]=[
  {id:'court',name:'木棉水庭',icon:'bell',at:[65,118.7],action:'拨动风铃',tip:'走过水面上的桥，在弧形花廊下听一串风铃',badge:'木棉',range:5},
  {id:'cat',name:'棕榈大道',icon:'cat',at:[2.23,149.8],action:'摸摸阿饼',tip:'在棕榈道寻找戴蓝领结的小橘猫',badge:'猫爪印',range:5.1},
  {id:'plaza',name:'星空广场',icon:'spark',at:[0,80],action:'打开音乐喷泉',tip:'到广场中央，唤醒星星喷泉',badge:'水花',range:5},
- {id:'music',name:'文化艺术中心',icon:'music',at:[-79,105.6],action:'走进小剧场',tip:'到波浪形屋檐下，进剧场弹一段旋律',badge:'回声',range:5,angle:Math.PI},
+ {id:'music',name:'文化艺术中心',icon:'music',at:[-79,105.6],action:'走进小剧场',tip:'到波浪形屋檐下，进剧场弹一段旋律',badge:'回声',range:7.2,angle:Math.PI},
  {id:'work',name:'双子塔 · 西座',icon:'office',at:[-59.12,40.3],action:'进入西座大堂',tip:'乘电梯去 36 层，在窗边的工作室印一张海报',badge:'云端',range:5},
  {id:'tea',name:'COCO Park',icon:'cup',at:[-197,120.7],action:'调一杯果茶',tip:'找橙色条纹棚，给自己调一杯招牌果茶',badge:'夏日橙',range:4.1},
  {id:'deck',name:'双子塔 · 东座',icon:'camera',at:[59.06,40.3],action:'直达观景台',tip:'登上东座，在塔顶拍一张纪念照',badge:'云上见',range:5},
@@ -47,8 +47,13 @@ export function featured(city:City,zone:Zone='outside'){
  return city==='bantian'&&zone==='outside'?itineraries.map(findPlace):places(city,zone)
 }
 export type View=[number,number,number,number,number,number,number]
+export const lenses:Record<string,View>={
+ '星空广场':[56,371,36,-12,0,106,49],
+ '雅宝水库':[61,371,31,204,0,359,54],
+ '西座塔冠':[34,371,12,-63,321,32,58]
+}
 export const flights:Record<string,View>={
- vista:[-140,215,415,-8,177,0,65],
+ vista:[-185,229,517,-7,149,0,55],
  dub1:[434,440,529,0,419,0,74],
 }
 export const views:Record<string,View>={
@@ -57,7 +62,7 @@ export const views:Record<string,View>={
  work:[-59,1.75,53.1,-59,4.25,32,71],
  deck:[59,1.75,53,59,4.25,31,71],
  court:[88.6,1.7,137.1,65,9.6,115,68],
- music:[-82.5,1.77,96.4,-79,7.9,123,70],
+ music:[14,29,242,-81,21,155,53],
  tea:[-194.2,1.68,127.1,-198.4,2.15,116,66],
  lake:[152.6,1.68,318.4,189,3.6,300,69],
  bench:[6.92,1.67,141.66,10,1.1,139,64],
@@ -69,10 +74,10 @@ export const views:Record<string,View>={
 }
 /** Positions facing the object at a useful distance for interaction. */
 export const arrival: Record<string,Point>={
- cat:[2.17,152.39],work:[-59.12,44.35],deck:[59.06,44.35],
- music:[-79,101.56],tea:[-197,123.1],rail:[-132.4,119.69],bench:[7.15,139],
+ cat:[2.17,152.39],photo:[1.78,-7.81],work:[-59.12,44.35],deck:[59.06,44.35],
+ music:[-79,99.35],tea:[-197,123.1],rail:[-132.4,119.69],bench:[7.15,139],
 }
 export const pitches:Record<string,number>={
- piano:-.15,bench:-.31,cat:-.443,plaza:.115,work:.229,deck:.229,court:.226,photo:-.21,screen:-.154,print:-.118,rail:.108,music:.34,tea:.071,lift:.143,lake:-.038,
+ piano:-.15,bench:-.31,cat:-.443,plaza:.115,work:.229,deck:.229,court:.226,photo:-.08,screen:-.154,print:-.118,rail:.108,music:.266,tea:.071,lift:.143,lake:-.038,
 }
-export const directions:Record<string,number>={music:Math.PI,lake:1.87,bench:Math.PI*.5,work:0,deck:0,tea:0,dub2:2.9}
+export const directions:Record<string,number>={photo:-1.038,music:Math.PI,lake:1.87,bench:Math.PI*.5,work:0,deck:0,tea:0,dub2:2.9}
