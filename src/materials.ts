@@ -1,3 +1,4 @@
+import {asset} from './assets'
 import * as T from 'three'
 
 const loader = new T.TextureLoader()
@@ -9,7 +10,7 @@ export function materialMap(name:string, repeat=1, srgb=true, sky=false){
  if(tex)return tex
  let accept!:(t:T.Texture)=>void
  const ready=new Promise<T.Texture>(resolve=>accept=resolve)
- tex = loader.load('./materials/'+name+'.webp',accept,undefined,()=>{
+ tex = loader.load(asset('materials/'+name+'.webp'),accept,undefined,()=>{
    console.warn('材质未加载',name)
    accept(tex!)
  })
@@ -24,4 +25,3 @@ export function materialMap(name:string, repeat=1, srgb=true, sky=false){
  return tex
 }
 export const readyMaps=()=>Promise.all(loaded)
-

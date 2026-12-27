@@ -4,7 +4,8 @@ export class Inputs{
  keys=new Set<string>()
  stick=[0,0]
  sensitivity=1
- dx=0;dy=0;zoom=0;looked=false;quick=false
+ dx=0;dy=0;zoom=0
+ onTap:(x:number,y:number)=>void=()=>{}
  onKey:(key:string)=>void=()=>{}
  onMenu:(key:string)=>void=()=>{}
  focus=()=>false
@@ -56,12 +57,11 @@ export class Inputs{
    const k=this.sensitivity*(e.pointerType==='touch'?.0051:.00366)
    this.dx-=dx*k
    this.dy+=dy*k
-   this.looked=true
   })
   for(const name of ['pointerup','pointercancel','lostpointercapture']){
    canvas.addEventListener(name,ev=>{
     const e=ev as PointerEvent
-    if(fingers.delete(e.pointerId)&&name==='pointerup'&&move<4&&performance.now()-start<335)this.quick=true
+    if(fingers.delete(e.pointerId)&&name==='pointerup'&&move<4&&performance.now()-start<335)this.onTap(e.clientX,e.clientY)
     oldPinch=0
    })
   }

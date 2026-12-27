@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {type District,type Point,frame} from './geo'
+import {type District,type Point,frame,building,extent} from './geo'
 import {Batch,group,v,part,paint,sign} from './kit'
 import {buildLights} from './lighting'
 import {Weather} from './sky'
@@ -216,13 +216,31 @@ export class World{
    this.mark('cat')
   }else if(this.city==='dubai')this.takeView(findPlace('dub1'))
   else{
-   this.pos=this.outdoor.safe([0,0],.83,550)
-   this.y=15.4;this.fly=true;this.pitch=-.325
+   this.customView()
   }
   if(params.get('avatar')==='1'){
    if(this.overview)this.toggleFly(false)
    this.setAvatar(true)
   }
+ }
+ customView(){
+  // Look at the requested centre from the south rather than spawning between façades.
+  let peak=0
+  for(const f of this.data.ways){
+   if(!f.t.building&&!f.t['building:part'])continue
+   const box=extent(f.pts)
+   if(Math.hypot(box.x,box.z)<180)peak=Math.max(peak,building(f).height)
+  }
+  const x=-111,z=295,h=Math.min(515,Math.max(140,peak*.627))
+  for(let i=0;i<8;i++){
+   const a=i*Math.PI/4,c=Math.cos(a),s=Math.sin(a)
+   const u=c*x-s*z,r=s*x+c*z
+   if(this.outdoor.hit(u,r,4,h-8))continue
+   this.view([u,h,r,0,Math.min(310,peak*.33),0,Math.min(89,67+peak*.041)],true)
+   return
+  }
+  const [u,r]=this.outdoor.safe([0,0],.83,550)
+  this.view([u,96,r,0,0,-32,74],true)
  }
  async start(){
   await readyMaps()
@@ -328,7 +346,10 @@ export class World{
    this.resetMotion();this.y=Math.max(this.y,8.7)
    this.fly=true;this.pitch=-.25;this.fov=64
   }else if(this.overview){
-   this.view(this.city==='dubai'?views.dub1:views.cat)
+   if(this.city==='custom'){
+    const [u,r]=this.outdoor.safe([0,0],.8,540)
+    this.view([u,1.7,r,u,4,r-20,70])
+   }else this.view(this.city==='dubai'?views.dub1:views.cat)
   }else{
    const p=this.activeSpace.safe(this.pos,.74,450)
    this.resetMotion();this.pos=p
@@ -382,7 +403,7 @@ export class World{
     label=d;place=o.name;this.encounter=o
    }
   }
-  if(this.overview){place=this.city==='dubai'?'哈利法塔':'双塔全景';this.mark(this.city==='dubai'?'dub1':'vista')}
+  if(this.overview&&this.city!=='custom'){place=this.city==='dubai'?'哈利法塔':'双塔全景';this.mark(this.city==='dubai'?'dub1':'vista')}
   if(this.fly&&!this.overview&&this.y>130)place=this.city==='bantian'?'星河双子塔':this.city==='dubai'?'迪拜市中心':'自选街区'
   if(place==='星河街区'&&Math.hypot((this.pos[0]-65)/42,(this.pos[1]-115)/26)<1.2)place='木棉水庭'
   if(place==='星河街区'&&this.pos[1]>86&&this.pos[1]<213&&Math.abs(this.pos[0])<26){place='棕榈大道';this.encounter=findPlace('cat')}

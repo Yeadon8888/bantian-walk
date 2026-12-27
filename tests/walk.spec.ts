@@ -10,7 +10,7 @@ async function ready(p:Page){
  await expect(p.locator('#world')).toBeVisible()
 }
 async function visit(p:Page,opt=''){
- await p.goto('./'+opt,{waitUntil:'domcontentloaded'})
+ await p.goto((process.env.PORTABLE==='1'?'':'./')+opt,{waitUntil:'domcontentloaded'})
  await ready(p)
 }
 const where=(p:Page,s:string)=>expect(p.locator('#location')).toHaveText(s)

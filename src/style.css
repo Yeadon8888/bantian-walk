@@ -151,7 +151,10 @@ body.modal .hud{visibility:hidden}
 .photo-brd{border-radius:12px}
 #coords{display:flex;gap:10px;margin:14px 0}
 #coords label{display:grid;gap:6px;font-size:13px;flex:1;min-width:0}
-#coords input{width:100%;min-width:0;border:1px solid #c9d2ca;border-radius:8px;background:#fff;color:#244241;padding:11px;font:500 16px system-ui}
+#coords input,#pasteCoords{width:100%;min-width:0;border:1px solid #c9d2ca;border-radius:8px;background:#fff;color:#244241;padding:11px;font:500 16px system-ui}
+#pasteCoords{font-size:14px}
+#zoomLabel:disabled{opacity:1}
+#zoomLabel:not(:disabled):hover{background:#fff}
 #taskMsg{line-height:1.65;font-size:13px;color:#8f4e30;margin:9px 0 0;white-space:normal}
 #joy,.hotkeys{display:none}
 @media(max-width:1080px){

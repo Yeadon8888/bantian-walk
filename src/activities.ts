@@ -1,3 +1,4 @@
+import {asset} from './assets'
 import {Hud,ctrl,el,button,listen,toggle,safe} from './ui'
 import {goCity,getMap,save,forget,load,cities} from './localdata'
 import {clockNames} from './world'
@@ -6,6 +7,7 @@ import {suits} from './doll'
 import {posterNames} from './rooms'
 import {stationExits,findPlace,featured,places,type Spot} from './places'
 import {type District,query,convert,square,origin,bbox} from './geo'
+import {parseCoordinate} from './coordinates'
 import {checkImported} from './validation'
 
 const choice=(id:string,value:string,img:string,on:boolean)=>'<button id="'+id+'" aria-pressed="'+on+'">'+(img?icon(img,17):'')+value+'</button>'
@@ -86,14 +88,14 @@ export function mount(ui:Hud){
   listen('reset',()=>ui.change(()=>{
    if(w.room)w.setRoom('outside')
    w.resetMotion()
-   if(w.city==='custom'){w.pos=w.outdoor.safe([0,0],.6,550);w.yaw=0;w.pitch=0}
+   if(w.city==='custom')w.customView()
    else w.takeView(findPlace(w.city==='dubai'?'dub1':'cat'))
   }))
   listen('zen',()=>{ui.close();ui.hide(true)})
   listen('help',help);listen('about',about)
  }
  function help(){
-  ui.dialog('help','操作说明','<p>拖动场景环顾，滚轮或双指缩放。用 WASD 移动，Shift 加速，方向键调整视角。地面按空格跳跃，靠近提示按 E 互动。</p><p>按 F 切换步行和飞行，飞行中按 E 上升、Q 下降。M 打开地图，点编号可直接到达，也能选择步行引导。按移动键会停止引导。</p><p>C 切换奶娃，G 挥手，K 切换滑板车。N 更换时段，P 拍照，H 隐藏或显示界面。Esc 关闭面板、取消路线或离开房间。</p><p>触屏左侧摇杆控制方向，推至外圈加速。点右侧按钮跳跃或升降。室内点右下角「返回」即可离开。</p><div class="actions">'+button('backSettings','回到设置','back')+button('ok','继续漫游','','filled')+'</div>')
+  ui.dialog('help','操作说明','<p>拖动场景环顾，滚轮或双指缩放。用 WASD 移动，Shift 加速，方向键调整视角。地面按空格跳跃，靠近提示按 E 互动。也可以点选猫咪、风铃、旋转门等物体，双击或双点空地可短距离自动行走。</p><p>按 F 切换步行和飞行，飞行中按 E 上升、Q 下降。M 打开地图，点编号可直接到达，也能选择步行引导。按移动键会停止引导。</p><p>C 切换奶娃，G 挥手，K 切换滑板车。N 更换时段，P 拍照，H 隐藏或显示界面。Esc 关闭面板、取消路线或离开房间。</p><p>触屏左侧摇杆控制方向，推至外圈加速。点右侧按钮跳跃或升降。室内点右下角「返回」即可离开。</p><div class="actions">'+button('backSettings','回到设置','back')+button('ok','继续漫游','','filled')+'</div>')
   listen('backSettings',ui.settings);listen('ok',ui.close)
  }
  function journal(){
@@ -111,26 +113,46 @@ export function mount(ui:Hud){
    '<h3>'+cities[w.city]+'</h3><p>'+source+' · '+safe(w.data.at.replace('T',' ').slice(0,16))+' UTC<br>中心点 '+w.data.origin.lat.toFixed(6)+'，'+w.data.origin.lon.toFixed(6)+'</p>'+
    '<p>道路、水体和楼宇轮廓取自 <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>。按公开标签和楼层估算补全高度。街区外的天际线、绿化与光照是艺术化布景，不能用于现实导航。</p>'+
    (w.city==='bantian'?'<p>双塔和文化艺术中心参考公开建筑资料重新建模。木棉水庭、景观水池、店铺、观景台与室内体验为游戏创作，未使用企业内部数据。</p>':'')+
-   '<p class="fine">© OpenStreetMap contributors · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>　<a href="./materials/README.md" target="_blank" rel="noopener">Poly Haven · CC0</a>　<a href="./three-LICENSE.txt" target="_blank" rel="noopener">Three.js</a>　<a href="./MaShanZheng-OFL.txt" target="_blank" rel="noopener">马善政毛笔楷书</a></p>'+
+   '<p class="fine">© OpenStreetMap contributors · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>　<a href="'+asset('materials/README.md')+'" target="_blank" rel="noopener">Poly Haven · CC0</a>　<a href="'+asset('three-LICENSE.txt')+'" target="_blank" rel="noopener">Three.js</a>　<a href="'+asset('MaShanZheng-OFL.txt')+'" target="_blank" rel="noopener">马善政毛笔楷书</a></p>'+
    '<div class="actions">'+button('getData','导出地图','download')+button('mapSelect','切换街区','map','filled')+'</div>')
   listen('getData',()=>download(new Blob([JSON.stringify(w.data)],{type:'application/json'}),w.city+'-OSM-ODbL.json'))
   listen('mapSelect',mapOptions)
  }
+ ui.mapOptions=mapOptions
  function mapOptions(){
   const o=w.geoPoint
   ui.dialog('local','地图与街区',
    '<div class="stack">'+(['bantian','dubai','custom'] as const).filter(c=>c!=='custom'||load('map.custom',null)).map(c=>'<button class="'+(c===w.city?'on':'')+'" id="city-'+c+'">'+cities[c]+'<small>'+(c==='bantian'?'星河双子塔':c==='dubai'?'哈利法塔':'上次载入')+'</small></button>').join('')+'</div>'+
    '<hr><h3>从实时地图数据生成街区</h3><p class="fine">输入 WGS84 坐标，按需从 Overpass 查询约 830 米见方的道路、楼宇和水体。自选街区使用通用建模，结果只保存在这台设备。</p>'+
+   '<input id="pasteCoords" type="text" autocomplete="off" spellcheck="false" aria-label="经纬度或带坐标的地图链接" placeholder="粘贴经纬度或带坐标的 Google 地图链接">'+
    '<div id="coords"><label>纬度<input id="lat" type="number" step="any" value="'+o.lat.toFixed(6)+'"></label><label>经度<input id="lon" type="number" step="any" value="'+o.lon.toFixed(6)+'"></label></div>'+
    '<div class="actions">'+button('build','载入自选街区','map','filled')+'</div>'+
    '<div class="linkrow">'+button('refresh','检查坂田地图更新','reset','linkbtn')+(w.override&&w.city==='bantian'?button('original','还原内置地图','','linkbtn'):'')+button('dataInfo','数据来源','info','linkbtn')+'</div><div id="taskMsg" role="status"></div>')
   for(const c of ['bantian','dubai','custom'] as const)listen('city-'+c,()=>c===w.city?ui.close():goCity(c))
   listen('original',()=>{forget('map.bantian');goCity('bantian')})
   listen('dataInfo',about)
+  const address=el('pasteCoords') as HTMLInputElement
+  address.oninput=()=>{
+   const msg=el('taskMsg')
+   if(!address.value.trim()){msg.textContent='';return}
+   const result=parseCoordinate(address.value)
+   if(!result){
+    msg.textContent='请用十进制纬度和经度或直接含坐标的链接。短链接无法在本地解析。'
+    return
+   }
+   ;(el('lat') as HTMLInputElement).value=result.lat.toFixed(7)
+   ;(el('lon') as HTMLInputElement).value=result.lon.toFixed(7)
+   msg.textContent='已在本机读取坐标，请核对后载入。'
+  }
+  for(const k of ['lat','lon'])el(k).oninput=()=>{address.value='';el('taskMsg').textContent=''}
   const fetchOne=async(local:boolean)=>{
    const abort=new AbortController()
    ui.release=()=>abort.abort()
    const loc=el('taskMsg')
+   if(local&&address.value.trim()&&!parseCoordinate(address.value)){
+    loc.textContent='无法识别坐标。请展开地图链接，或直接填写下面的经纬度。'
+    return
+   }
    const lat=(el('lat') as HTMLInputElement).valueAsNumber,lon=(el('lon') as HTMLInputElement).valueAsNumber
    const btn=el('build') as HTMLButtonElement,btn2=el('refresh') as HTMLButtonElement
    btn.disabled=btn2.disabled=true

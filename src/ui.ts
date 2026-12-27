@@ -28,6 +28,7 @@ export class Hud{
  release?:()=>void
  modalKey?:(key:string)=>void
  openMap=()=>{}
+ mapOptions=()=>{}
  settings=()=>{}
  photo=()=>{}
  picker=()=>{}
@@ -128,7 +129,7 @@ export class Hud{
   if(w.room){if(on)this.change(()=>w.leave());return}
   const entry=w.overview
   w.toggleFly(on)
-  this.message(on?'飞行 · Q 下降，E 上升':entry?w.city==='dubai'?'步行 · 哈利法塔':'步行 · 棕榈大道':'已落地',1720)
+  this.message(on?'飞行 · Q 下降，E 上升':entry?w.city==='dubai'?'步行 · 哈利法塔':w.city==='bantian'?'步行 · 棕榈大道':'自选街区 · 步行':'已落地',1720)
   this.render()
  }
  cancel=()=>{

@@ -1,3 +1,4 @@
+import {asset} from './assets'
 import {convert,query,square,origin,bbox,validateCore,building,extent,type District,type LatLon} from './geo'
 import type {City} from './places'
 
@@ -20,7 +21,9 @@ export function goCity(c:City,options:Record<string,string>={}){
  const p=new URLSearchParams(options)
  if(c==='dubai')p.set('dubai','1')
  if(c==='custom')p.set('local','1')
- location.assign('./'+(p.size?'?'+p:''))
+ const url=new URL(location.href)
+ url.search=p.toString();url.hash=''
+ location.assign(url.href)
 }
 function checkBounds(m:District){
  if(m.v!==1||!m.at||!Number.isFinite(Date.parse(m.at))||!m.ways.length||m.ways.length>4900||m.nodes.length>6800
@@ -42,7 +45,7 @@ export async function maps(city:City):Promise<{map:District;override:boolean}>{
   }catch{forget('map.'+city)}
  }
  if(city==='custom')throw Error('这台设备还没有自选街区。请先打开坂田漫游，在设置中输入街区中心。')
- const response=await fetch('./data/'+city+'.json')
+ const response=await fetch(asset('data/'+city+'.json'))
  if(!response.ok)throw Error('未载入街区数据，请在线刷新页面。')
  const map:District=await response.json()
  if(city==='bantian')validateCore(map)
@@ -68,4 +71,3 @@ export async function getMap(o:LatLon|undefined,signal:AbortSignal){
  if(body.length>14000000)throw Error('数据量较大，请更换中心。')
  return importMap(JSON.parse(body),o)
 }
-

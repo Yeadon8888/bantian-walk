@@ -4,7 +4,7 @@ import {clamp,dist} from './space'
 import {type Point} from './geo'
 import {icon} from './icons'
 import {pointOnSheet} from './atlas'
-import {cities} from './localdata'
+import {cities,goCity} from './localdata'
 export function openAtlas(ui:Hud){
  const w=ui.game
  const points=w.points
@@ -15,7 +15,7 @@ export function openAtlas(ui:Hud){
  const placeTitle=room?title:'街区地图'
  const count=room?'':w.total?' · '+w.count+' / '+w.total:''
  ui.dialog('atlas',placeTitle,
-  '<div class="sheet"><canvas id="sheet" aria-label="拖动地图或点选序号"></canvas><span id="zoomLabel">'+title+count+'</span>'+
+  '<div class="sheet"><canvas id="sheet" aria-label="拖动地图或点选序号"></canvas><button id="zoomLabel"'+(room?' disabled':'')+'>'+title+count+(room?'':icon('right',15))+'</button>'+
    '<div class="sheet-bar">'+ctrl('plus','放大','plus','','round')+ctrl('minus','缩小','minus','','round')+ctrl('center','当前位置','locate','','round')+'</div>'+
    '<a class="sheet-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>'+
    ctrl('mobileClose','关闭地图','close','','round mobile-close')+'</div>'+
@@ -23,6 +23,7 @@ export function openAtlas(ui:Hud){
    '<div class="list" id="list">'+points.map((o,i)=>'<button id="poi-'+o.id+'"><span class="digit">'+(i+1)+'</span>'+o.name+(w.visited.seen.includes(o.id)?icon('done',15):'')+'</button>').join('')+'</div>'+
    '<div class="go" id="go"></div></div>','atlas',true)
  listen('mobileClose',ui.close)
+ if(!room)listen('zoomLabel',ui.mapOptions)
  const canvas=el('sheet') as HTMLCanvasElement
  const g=canvas.getContext('2d')!
  let center:Point=room?[0,0]:w.city==='bantian'?[-14,147]:[0,60]
@@ -57,7 +58,7 @@ export function openAtlas(ui:Hud){
   if(!o){
    const {lat,lon}=w.geoPoint
    el('go').innerHTML='<h3>自由漫游</h3><p>当前位置 '+lat.toFixed(5)+'°，'+lon.toFixed(5)+'°。点击地图中的可走区域放置目的地。</p><div class="actions">'+button('restore','返回坂田','back')+button('freeClose','继续逛逛','walk','filled')+'</div>'
-   listen('restore',()=>location.assign('./'))
+   listen('restore',()=>goCity('bantian'))
    listen('freeClose',ui.close)
    return
   }
