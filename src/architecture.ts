@@ -1,0 +1,287 @@
+import * as T from 'three'
+import {type Point,type District,extent,outline,random,building,twinIds} from './geo'
+import {Batch,makeMesh,Surfaces,tau,ink,shine,v,type V3,sign} from './kit'
+import {clamp,dist,hallEdge,mix,theatre,angleDiff} from './space'
+import {common,type Weather} from './sky'
+
+const surfaceCode=common+`
+varying vec3 wn;
+varying vec3 wp;
+varying vec2 st;
+varying vec3 info;
+
+vec3 city(vec3 refl,float seed){
+ float hz=clamp(refl.y*.68+.31,0.,1.);
+ vec3 c=mix(vec3(.112,.253,.354),vec3(.545,.8,.976),hz)+.075;
+ float angle=atan(refl.x,refl.z)*3.;
+ float tower=floor(angle*4.+seed);
+ float size=hash(vec2(tower,11.))*.64-.21;
+ float fence=smoothstep(-.009,.009,size-refl.y);
+ float blob=value(vec2(angle*1.7,refl.y*11.));
+ c+=smoothstep(.25,.73,blob)*.15;
+ c=mix(c,mix(vec3(.21,.343,.453),vec3(.48,.58,.691),hash(vec2(tower,1.5)))*(.81+.34*blob),fence*.62);
+ c+=vec3(1.,.95,.777)*pow(sat(dot(refl,sunshine)),21.)*.89;
+ c+=dusk*vec3(.41,.084,-.058)*sat(.94-abs(refl.y));
+ return c;
+}
+void main(){
+ float kind=info.x;
+ bool twin=kind<1.5;
+ bool office=kind<2.5;
+ bool retail=kind>4.5;
+ float seed=info.y;float H=info.z;
+ vec3 N=normalize(wn); vec3 V=normalize(cameraPosition-wp);
+ float distanceToCam=length(cameraPosition-wp);
+ vec3 R=reflect(-V,N);
+ float fres=pow(1.-abs(dot(N,V)),3.);
+ float sun=max(0.,dot(N,sunshine));
+ float gi=pow(sat(wp.y/(H+.01)),.48);
+ float light=.76+.205*gi+.26*sun;
+ float y=wp.y;
+ float floorHt=office?4.1:3.25;
+ vec2 lattice=vec2(st.x/(twin?1.67:office?1.72:3.3),st.y/floorHt);
+ float wave=0.;
+ if(twin){
+  float p=st.x/176.*6.283185;
+  wave=sin(2.*p+5.9*y/369.+seed*.14);
+  lattice.y=(y-10.6)/4.73;
+ }
+ vec2 fp=fract(lattice);vec2 mid=abs(fp-.5);
+ float row=floor(lattice.y);
+ float h=hash(vec2(floor(lattice.x)+seed,row));
+ float unit=hash(vec2(floor(lattice.x/2.),row+seed));
+ float activeRoom=smoothstep(.49,.76,unit);
+ float dots=1.-smoothstep(.23,.58,fwidth(lattice.x)+.42*fwidth(lattice.y));
+ vec3 glaze=city(R,seed);
+ vec3 color;
+ if(office){
+  vec3 tint=mix(vec3(.33,.606,.676),vec3(.609,.701,.928),hash(vec2(seed,1.)));
+  if(twin) tint=vec3(.489,.613,.80);
+  color=glaze*(tint+.27);
+  if(twin) color=mix(color,vec3(.074,.194,.344),.26);
+  color= mix(color,vec3(.03,.105,.23)+glaze*.137,night);
+  float drapes=step(.81,h)*step(.45,fp.y)+step(.82,unit)*.44;
+  color+=(h-.54)*.115*dots+drapes*vec3(.14,.118,.092)*dots;
+  vec3 warm=mix(vec3(1.,.603,.263),vec3(.991,.968,.802),h);
+  color=mix(color,warm,(.08+night*.78)*activeRoom*(.49+.51*dots)*step(.08,fp.y));
+  float spandrel=1.-smoothstep(.08,.125,fp.y);
+  color*=1.-spandrel*.36;
+  color*=1.-(1.-smoothstep(.013,.026,min(fp.x,1.-fp.x)))*dots*.41;
+  color+=.025*step(.972,fp.x)*dots;
+  color=mix(color,glaze*tint*.86,dots*.08*(1.-night));
+  color=mix(color,skyColor(R),.14*fres);
+  if(twin){
+   float a=.10+.069*(1.+wave);
+   float band=1.-smoothstep(a-.014,a+.014,fp.y);
+   vec3 rim=mix(vec3(.83,.893,.937),vec3(.39,.48,.582),smoothstep(0.,a,fp.y));
+   rim+=.2*pow(sat(dot(R,sunshine)),7.);
+   rim=mix(rim,vec3(.13,.23,.434)+vec3(.97,.72,.415)*smoothstep(.55,.89,wave)*.72,night);
+   color=mix(color,rim,band*.94);
+   color+=vec3(.16,.18,.19)*smoothstep(.962,.995,fp.y);
+   color+=vec3(1.,.875,.628)*smoothstep(.975,1.,fp.y)*night*.6;
+   if(y<9.9)color=mix(color*.67,vec3(.97,.788,.527),night*.33);
+   color*=1.-.39*step(.947,fract((y-2.)/77.))*step(16.,y);
+  }else{
+   float metal=step(.931,fp.y)*step(.43,fract(seed*8.22));
+   color=mix(color,mix(vec3(.68,.747,.788),vec3(.07,.109,.199),night),metal*.84);
+  }
+ }else{
+  vec3 walls=mix(vec3(.795,.753,.68),vec3(.946,.933,.891),hash(vec2(seed,.2)));
+  if(kind<3.5)walls=mix(walls,vec3(.693,.477,.372),step(.82,fract((lattice.x+.22)*.295))*.95);
+  if(kind>3.5)walls=mix(walls,vec3(.879,.687,.596),hash(vec2(seed,.62))*.51);
+  if(retail)walls=vec3(.70,.718,.71);
+  color=walls*light*mix(1.,.32,night);
+  float glass=step(mid.x,retail?.472:.35)*step(mid.y,retail?.37:.31)*step(y,H-.76);
+  vec3 wnd=mix(glaze*.63+vec3(.084,.063,.016),vec3(.053,.134,.215),night);
+  wnd=mix(wnd,mix(vec3(1.,.645,.27),vec3(1.,.91,.67),h),(.076+night*.9)*activeRoom);
+  wnd*=.75+step(.034,mid.x)*.25;
+  wnd*=.794+step(fp.y,.69)*.206;
+  if(kind<3.5 && mod(floor(lattice.x),4.)<1.5)wnd*=.65;
+  color=mix(color,wnd,glass*(.52+.42*dots));
+  color=mix(color,(walls*.715+.07)*mix(1.,.44,night),.49*(1.-dots));
+  color*=1.-(1.-smoothstep(.0,.12,fp.y))*.19*dots;
+  if(y<3.7)color=mix(color,glaze*.34+vec3(.079,.089,.128),.58);
+ }
+ color*=.80+.20*smoothstep(0.,7.,y);
+ color*=mix(light,1.,office?.54:.9);
+ color+=vec3(.17,.035,-.07)*dusk*sun;
+ gl_FragColor=vec4(mix(color,haze,distanceFog(distanceToCam)),1.);
+}`
+
+function facadeMaterial(env:Weather){
+ return new T.ShaderMaterial({
+ uniforms:env.u,side:T.DoubleSide,
+ vertexShader:`attribute vec3 facade;varying vec3 wn;varying vec3 wp;varying vec2 st;varying vec3 info;
+ void main(){wn=normal;wp=position;st=uv;info=facade;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:surfaceCode})
+}
+const roofs=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+const flat=(p:Point[])=>p.reduce((sum,a,i)=>{const b=p[(i+1)%p.length];return sum+a[0]*b[1]-b[0]*a[1]},0)
+export function prism(s:Surfaces,roof:Surfaces,p0:Point[],base:number,h:number,data:V3,color:string|number){
+ const p=outline(p0)
+ if(p.length<3)return
+ if(flat(p)<0)p.reverse()
+ let run=0
+ for(let i=0;i<p.length;i++){
+  const a=p[i],b=p[(i+1)%p.length],len=dist(a,b)
+  if(len<.012)continue
+  const n:V3=[(b[1]-a[1])/len,0,(a[0]-b[0])/len]
+  const k=s.vertex(a[0],base,a[1],n,run,base,data)
+  s.vertex(a[0],h,a[1],n,run,h,data)
+  s.vertex(b[0],base,b[1],n,run+len,base,data)
+  s.vertex(b[0],h,b[1],n,run+len,h,data)
+  s.ids.push(k,k+1,k+2,k+2,k+1,k+3)
+  run+=len
+ }
+ roof.horizontal(p,h,color)
+}
+const roundDistance=(a:number,r:number,d:number)=>{
+ const x=Math.abs(Math.cos(d)),z=Math.abs(Math.sin(d)),c=a-r
+ if(Math.min(x,z)/Math.max(x,z)*a<=c)return a/Math.max(x,z)
+ return c*(x+z)+Math.sqrt(Math.max(0,r*r-c*c*(x-z)**2))
+}
+function twinPoint(x:number,z:number,t:number,ang:number,offset=0):Point{
+ const side=mix(27.8,24.6,t**1.5),r=11.1+7.1*Math.max(0,(t-.34)/.66)**1.45
+ const l=roundDistance(side,r,ang+.50)+offset
+ return [x+l*Math.cos(ang),z+l*Math.sin(ang)]
+}
+function quad(s:Surfaces,k:number,n:number){
+ s.ids.push(k-n-1,k-1,k-n,k-n,k-1,k)
+}
+function glassTower(x:number,z:number,walls:Surfaces,bands:Surfaces,b:Batch,dir:number,scene:T.Group){
+ const n=96,rows=26,seed=dir===1?3:1
+ for(let i=0;i<=rows;i++){
+  const t=i/rows
+  for(let j=0;j<=n;j++){
+   const a=j/n*tau,[u,w]=twinPoint(x,z,t,a)
+   const pa=twinPoint(x,z,t,a-.005),pb=twinPoint(x,z,t,a+.005)
+   const l=dist(pa,pb)
+   const normal:V3=[(pb[1]-pa[1])/l,.011,(pa[0]-pb[0])/l]
+   const y=t*359.7+(i===rows?4.5+dir*(u-x)*.175:0)
+   const k=walls.vertex(u,y,w,normal,176*j/n,y,[1,seed,369])
+   if(i&&j)quad(walls,k,n+1)
+  }
+ }
+ // The metal bands are three-dimensional flanges, independently of the window shader.
+ for(let i=0;i<76;i++){
+  const h=10.6+i*4.73
+  for(let row=0;row<3;row++)for(let j=0;j<=n;j++){
+   const a=j*tau/n
+   const off=.38+.26*Math.sin(a*2+5.9*h/369+seed*.14)
+   const [u,w]=twinPoint(x,z,h/369,a,row===0?-.08:.32+off*.44)
+   const y=h+(row===2?off+.17:0)
+   const k=bands.vertex(u,y,w,[Math.cos(a),row===0?-.84:.22,Math.sin(a)],u,y,undefined,new T.Color(row===0?0x698295:row===1?0x94a9ba:0xe3eff5))
+   if(row&&j)quad(bands,k,n+1)
+  }
+ }
+ const crown:Point[]=[]
+ for(let row=0;row<4;row++)for(let j=0;j<=n;j++){
+  const a=j/n*tau,[u,w]=twinPoint(x,z,1,a,[.02,.07,-.86,-.86][row])
+  const y=(row===0||row===3?355:364.2+dir*(u-x)*.175)
+  const k=bands.vertex(u,y,w,[Math.cos(a),row===2?1:.2,Math.sin(a)],u,y,undefined,new T.Color(row===0?0x3b6479:row===3?0x526776:0xd5e1eb))
+  if(row&&j)quad(bands,k,n+1)
+  if(row===1&&j<n)crown.push([u,w])
+ }
+ bands.horizontal(crown,358.5,0x8294a1)
+ b.box(0x5a6a77,x,359.45,z,20,1.9,18,.5)
+ for(let k=-2;k<=2;k++)b.box(0xd7e0df,x+k*3,360.57,z,2,.36,12)
+ for(let i=0;i<20;i++){
+  const a=i/20*tau,[u,w]=twinPoint(x,z,0,a,.02)
+  b.post(0xb6c6d2,u,5,w,.42,10,shine)
+ }
+ const k=dir===1?'E':'W'
+ b.soft(0xd8e0df,x,6.2,z+33.24,21,.76,11)
+ b.box(0x314760,x,5.86,z+33.24,20,.2,10.8)
+ for(const d of [-1,1]){
+  b.post(0xaec0c7,x+d*8.15,3.1,z+36.8,.25,6)
+  b.box(0x243f53,x+d*5,2.56,z+32.1,5,5.16,1)
+ }
+ b.box(0x5a7a88,x,2.82,z+32.78,6,5.72,.34)
+ for(let i=-2;i<=2;i++)b.box(0xe2ded3,x+i*1.38,2.65,z+33,.07,5.3,.095)
+ sign(scene,dir===1?'星河双子塔 · 东座':'星河双子塔 · 西座',[x,5.98,z+38.78],13,1.46,'#183c51','#ffe4b0',0,'GALAXY   /   TOWER  '+k,'#d3b683')
+ b.ao(x,z,98,92)
+}
+export function artCenter(scene:T.Group,b:Batch){
+ const shell=new Surfaces(),glass=new Surfaces(),roof=new Surfaces()
+ const n=108
+ const rim=(a:number,i:number)=>{
+  const t=i/13
+  return 8+26*t+Math.sin(3*a+.7+t*1.94)*3.45+Math.cos(2*a+1.55)*2.1+Math.sin(a*.99999+2.4)*1.45
+ }
+ const skirt=(a:number,t:number)=>.86+.22*Math.pow(Math.sin(t*1.7),.83)+.045*Math.cos(3*a-1.+t)
+ const inner=Array.from({length:n},(_,i)=>hallEdge(i/n*tau,.89))
+ prism(glass,roof,inner,0,27,[2,3,27],0x8ca3aa)
+ for(let i=0;i<13;i++){
+  for(let row=0;row<4;row++)for(let j=0;j<=n;j++){
+   const a=j/n*tau,t=(i+(row>=2?.79:0))/13
+   const thick=clamp(.63+.31*Math.sin(2*a+t*4.3)+.13*Math.cos(5*a)+.14*Math.cos(t*9),.18,1)
+   const scale=skirt(a,t)-(row===0||row===3?.026:0)
+   const [x,z]=hallEdge(a,scale)
+   const y=mix(rim(a,i),rim(a,i+1),row>=2?thick:0)
+   const k=shell.vertex(x,y,z,[Math.cos(a),row===0?-.9:row===3?.94:.12,Math.sin(a)],x,z,undefined,new T.Color(row===0?0x567181:row===1?0xacbdc6:0xf3f8fd))
+   if(j&&row)quad(shell,k,n+1)
+  }
+ }
+ const [x,z]=theatre
+ const mat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,metalness:.18,roughness:.31})
+ makeMesh(scene,shell.build(),mat)
+ makeMesh(scene,roof.build(),roofs)
+ for(let j=0;j<54;j++){
+  const a=j/54*tau,[u,w]=hallEdge(a,.89)
+  b.post(0xacc8d0,u,14,w,.19,28,shine)
+ }
+ b.soft(0xfaf2db,x+3,5.86,z-33,23,.72,14)
+ b.box(0x233553,x+3,2.96,z-30.8,15,5.75,1)
+ for(let i=-4;i<=4;i++)b.box(0xb9e1e8,x+3+i*1.48,2.4,z-31.38,1.39,4.8,.06)
+ sign(scene,'星河文化艺术中心',[x+3,5.8,z-40.12],17,1.84,'#112947','#ffdfac',Math.PI,'GALAXY   CULTURAL   ARTS   CENTER','#e69155')
+ b.ao(x,z,116,107)
+ return glass
+}
+export function architecture(scene:T.Group,b:Batch,map:District,bt:boolean,env:Weather){
+ const walls=new Surfaces(),roof=new Surfaces(),bands=new Surfaces(),facade=facadeMaterial(env)
+ const fill=(p:Point[],h:number,kind:number,seed:number,base=0)=>{
+   prism(walls,roof,p,base,h,[kind,seed,h],kind===2?0x9eafb6:kind===3?0xbcbec0:0xbbb9b1)
+ }
+ for (const f of map.ways){
+  const {t,id}=f
+  if(!t.building&&!(t['building:part']&&t.height))continue
+  const {x,z,w,d}=extent(f.pts)
+  let {height:h}=building(f)
+  if(h<=0||w<.18||d<.18||f.pts.length<3)continue
+  if(bt&&twinIds.some(tid=>tid===id)){
+   glassTower(x,z,walls,bands,b,x>0?1:-1,scene)
+   continue
+  }
+  if(!bt&&id===446646206)h=14.88
+  const rand=random(id+55),seed=rand()*8
+  const kind=t.building==='retail'?5:t.building==='commercial'||t.building==='office'||t['building:part']||(!bt&&h>60)?2:t.building==='apartments'?3:4
+  const base=parseFloat(t.min_height)||0
+  if(base>=h)continue
+  fill(f.pts,h,kind,seed,base)
+  if(w>14&&d>14&&h>11&&!t['building:part'] && f.id!==446646206){
+   const a=Math.min(w,d)*.28
+   b.box(0xa8b1ad,x,h+.8,z,a,1.6,a*.73)
+   b.box(0xdce0d8,x,h+1.74,z,a+.36,.28,a*.73+.4)
+   if(kind===2||h>80){
+    for(let j=-1;j<=1;j++) b.box(0x697f89,x+j*.23*a,h+1.93,z,a*.14,.18,a*.56)
+    b.post(0x9daebb,x+.38*a,h+4.7,z,.13,6)
+    b.ball(0xf56a44,x+.38*a,h+7.78,z,.54,.48,.54,ink)
+   }
+  }
+  if(Math.abs(x)<375&&Math.abs(z)<350)b.ao(x,z,w*1.7,d*1.7)
+ }
+ if(bt){
+  makeMesh(scene,artCenter(scene,b).build(),facade)
+  if(bands.pos.length)makeMesh(scene,bands.build(),new T.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:.13,side:T.DoubleSide}),false)
+ }
+ // A deliberately non-geographic far skyline fades behind the playable boundary.
+ const rand=random(858)
+ for(let i=0;i<(bt?420:270);i++){
+  const a=rand()*tau,l=(bt?1070:780)+rand()*560,
+   x=Math.cos(a)*l,z=Math.sin(a)*l,w=11+rand()*34,d=20+rand()*27,h=23+rand()**2*(bt?165:247)
+  if(bt&&x>0&&z>0&&h>47)continue
+  fill([[x-w/2,z-d/2],[x+w/2,z-d/2],[x+w/2,z+d/2],[x-w/2,z+d/2]],h,rand()>.4?2:3,i*.28)
+ }
+ makeMesh(scene,walls.build(),facade)
+ makeMesh(scene,roof.build(),roofs)
+}
