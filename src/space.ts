@@ -62,6 +62,20 @@ export class Space{
   }
   return ''
  }
+ /** Keep the near clip plane in front of the closest possible solid in flight.
+  * A bound on the horizontal distance is sufficient and avoids mesh raycasts.
+  */
+ flightNear(x:number,z:number,y:number,base:number){
+  let clip=base
+  for(const o of this.solids){
+   if(y>o.h+clip*3||y<o.bottom-clip*3)continue
+   const {x0,x1,z0,z1}=o.b
+   const gap=Math.max(x0-x,x-x1,z0-z,z-z1)
+   if(gap<clip*3+2.8)clip=Math.min(clip,Math.max(.151,(gap-2.8)*.31))
+   if(clip<=.151)break
+  }
+  return clip
+ }
  /** Resolve short steps and slide on the tangent of oblique façades. */
  move(from:Point,dx:number,dz:number,r=.46,y=0):Point{
   let [x,z]=from

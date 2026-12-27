@@ -1,3 +1,4 @@
+import interior from './interior.glsl?raw'
 import {roofDetails,towerPlant} from './roof'
 import type {Space} from './space'
 import {glow,wash} from './lighting'
@@ -10,7 +11,7 @@ import {Batch,makeMesh,Surfaces,tau,ink,shine,staticMat,v,type V3} from './kit'
 import {dist,hallEdge,mix,theatre} from './space'
 import {common,type Weather} from './sky'
 
-const surfaceCode=common+`
+const surfaceCode=common+interior+`
 uniform samplerCube cityView;
 varying vec3 wn;
 varying vec3 wp;
@@ -53,13 +54,22 @@ void main(){
  if(twin){
   float p=st.x/176.*6.283185;
   wave=sin(2.*p+5.9*y/369.+seed*.14);
+  lattice.x=st.x*(105./176.);
   lattice.y=(y-10.6)/4.73;
+  if(y<10.6)lattice.y=(y-1.)/4.8;
  }
  vec2 fp=fract(lattice);vec2 mid=abs(fp-.5);
  float row=floor(lattice.y);
  float h=hash(vec2(floor(lattice.x)+seed,row));
  float unit=hash(vec2(floor(lattice.x/2.),row+seed));
  float activeRoom=smoothstep(.49,.76,unit);
+ float floorSeed=hash(vec2(row+seed*5.44,seed*11.21));
+ float roomSeed=hash(vec2(floor(lattice.x/3.)+seed*1.887,row+seed*19.3));
+ if(office){
+  float block=hash(vec2(floor(lattice.x/9.)+seed,row+seed));
+  activeRoom=smoothstep(.487,.675,roomSeed*.51+block*.29+floorSeed*.2);
+  if(y<9.)activeRoom=max(activeRoom,.63+floorSeed*.34);
+ }
  float dots=1.-smoothstep(.23,.58,fwidth(lattice.x)+.42*fwidth(lattice.y));
  vec3 glaze=city(R,seed);
  // Glass panes differ by a few milliradians along the mullions.
@@ -86,7 +96,16 @@ void main(){
   color*=.985-.156*step(.97,fp.y)*dots;
   color+=step(.968,fp.y)*vec3(.44,.38,.26)*dots*night;
   vec3 warm=mix(vec3(1.,.603,.263),vec3(.991,.968,.802),h);
-  color=mix(color,warm,(.08+night*.78)*activeRoom*(.49+.51*dots)*step(.08,fp.y));
+  float farMix=smoothstep(104.,247.,distanceToCam);
+  color=mix(color,warm,(.063+night*.68)*activeRoom*(.53+.47*dots)*step(.08,fp.y));
+  float reveal=twin?.116+.093*(1.+wave):.097;
+  if(distanceToCam<247.&&fp.y>reveal){
+    vec3 interior=officeView(N,V,lattice,roomSeed,floorSeed,activeRoom,distanceToCam,reveal,1.-step(9.9,y));
+    float factor=(.264+.096*activeRoom+night*(.15+.36*activeRoom))*(1.-farMix)*(1.-fres*.73);
+    if(y<9.9)factor=min(.82,factor*1.2);
+    color=mix(color,interior,factor);
+    color+=vec3(.047,.073,.088)*(1.-farMix)*.45;
+  }
   float spandrel=1.-smoothstep(.08,.125,fp.y);
   color*=1.-spandrel*.36;
   color*=1.-slit*dots*.61;
@@ -94,7 +113,7 @@ void main(){
   color=mix(color,glaze*tint*.86,dots*.08*(1.-night));
   color=mix(color,skyColor(R),.14*fres);
   if(twin){
-   float a=.116+.093*(1.+wave);
+   float a=reveal;
    float band=1.-smoothstep(a-.014,a+.014,fp.y);
    vec3 rim=mix(vec3(.92,.947,.982),vec3(.329,.397,.453),smoothstep(.011,a,fp.y));
    rim+=.2*pow(sat(dot(R,sunshine)),7.);
@@ -102,7 +121,7 @@ void main(){
    color=mix(color,rim,band*.94);
    color+=vec3(.16,.18,.19)*smoothstep(.962,.995,fp.y);
    color+=vec3(1.,.875,.628)*smoothstep(.975,1.,fp.y)*night*.6;
-   if(y<9.9)color=mix(color*.67,vec3(.97,.788,.527),night*.33);
+   if(y<9.9)color=mix(color*.86,vec3(.97,.788,.527),night*.116);
    color*=1.-.49*step(.947,fract((y-2.)/77.))*step(16.,y);
    color*=1.-.22*smoothstep(.73,.98,fp.y)*dots;
    color+=pow(sat(dot(R,sunshine)),50.)*vec3(.69,.673,.49)*(1.-night);
@@ -219,7 +238,7 @@ function glassTower(x:number,z:number,walls:Surfaces,bands:Surfaces,b:Batch,dir:
   }
  }
  // The metal bands are three-dimensional flanges, independently of the window shader.
- for(let i=0;i<76;i++){
+ for(let i=0;i<74;i++){
   const h=10.6+i*4.73
   for(let row=0;row<3;row++)for(let j=0;j<=n;j++){
    const a=j*tau/n

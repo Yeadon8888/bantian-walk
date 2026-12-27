@@ -561,7 +561,7 @@ export class World{
   cam.rotation.set(this.pitch,-yaw+baseAngle,0,'YXZ')
   const ratio=cam.aspect
   cam.fov=this.overview&&ratio<1?Math.min(93,this.fov+Math.max(0,1-ratio)*24):this.fov
-  cam.near=this.avatar?.119:this.room?.108:Math.max(.146,Math.min(7,this.y*.047))
+  cam.near=this.avatar?.119:this.room?.108:this.fly?this.activeSpace.flightNear(camX,camZ,camHeight,clamp(this.y*.047,.151,7)):.146
   cam.updateProjectionMatrix()
   cam.updateMatrixWorld()
   const lightingPoint=this.room?this.room.position(0,1,0):this.fly&&this.y>65?v(x+Math.sin(yaw)*this.y*.98,0,z-Math.cos(yaw)*this.y*.98):v(x,0,z)
