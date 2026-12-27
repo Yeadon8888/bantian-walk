@@ -15,7 +15,7 @@ import {readyMaps} from './materials'
 import {Walkers} from './walkers'
 import {Traffic} from './traffic'
 import {Street} from './street'
-import {places,findPlace,featured,goalRadius,views,flights,pitches,arrival,directions,sceneNames,race,type Spot,type View,type City,type Zone} from './places'
+import {places,findPlace,featured,goalRadius,views,portraitViews,flights,pitches,arrival,directions,sceneNames,race,type Spot,type View,type City,type Zone} from './places'
 import {plan} from './nav'
 import {gardens} from './garden'
 import {Doll,type Pose} from './doll'
@@ -125,7 +125,7 @@ export class World{
   sky.set(presets.includes(params.get('time')||'')?presets.indexOf(params.get('time')!):clamp(+load('time',0),0,2),true)
   const b=new Batch(this.district)
   this.activeSpace=this.outdoor=makeSpace(data,bt)
-  this.ports=architecture(this.district,b,data,bt,sky)
+  this.ports=architecture(this.district,b,data,bt,sky,this.outdoor)
   if(bt){portalBarriers(this.outdoor);sideBlocks(this.outdoor)}
   const {roadList,pool}=ground(this.district,b,data,bt,sky)
   this.pool=pool
@@ -226,7 +226,7 @@ export class World{
   if(dest)this.takeView(dest)
   else if(this.city==='bantian'&&innerWidth/innerHeight<.82&&params.get('avatar')!=='1')this.takeView(findPlace('vista'))
   else if(this.city==='bantian'){
-   this.view(views.cat)
+   this.view(this.camera.aspect<.82?portraitViews.cat:views.cat)
    this.mark('cat')
   }else if(this.city==='dubai')this.takeView(findPlace('dub1'))
   else{
@@ -318,7 +318,10 @@ export class World{
  takeView(o:Spot){
   if(this.zone!==(o.zone||'outside'))this.setRoom(o.zone||'outside')
   if(flights[o.id])this.view(flights[o.id],true)
-  else if(views[o.id]){const high=views[o.id][1]>4;this.view(views[o.id],high,high?o:undefined)}
+  else if(views[o.id]){
+   const frame=this.camera.aspect<.82&&portraitViews[o.id]||views[o.id]
+   this.view(frame,frame[1]>4,o)
+  }
   else this.arrive(o)
   if(!o.zone)this.mark(o.id)
   this.encounter=o
@@ -420,7 +423,7 @@ export class World{
     label=d;place=o.name;this.encounter=o
    }
   }
-  if(this.overview&&this.lookout){place=this.lookout.name}
+  if(this.lookout){place=this.lookout.name}
   else if(this.overview&&this.city!=='custom'){place=this.city==='dubai'?'哈利法塔':'双塔全景';this.mark(this.city==='dubai'?'dub1':'vista')}
   if(this.fly&&!this.overview&&this.y>130)place=this.city==='bantian'?'星河双子塔':this.city==='dubai'?'迪拜市中心':'自选街区'
   if(place==='星河街区'&&Math.hypot((this.pos[0]-65)/42,(this.pos[1]-115)/26)<1.2)place='木棉水庭'
@@ -446,6 +449,7 @@ export class World{
   const before=this.pos
   let dx=0,dz=0
   if(this.nav.length&&!this.isPaused){
+    this.lookout=undefined
     const goal=this.nav[0]
     const d=dist(this.pos,goal)
     const heading=yawBetween(this.pos,goal)

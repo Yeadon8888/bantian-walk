@@ -1,3 +1,5 @@
+import {roofDetails,towerPlant} from './roof'
+import type {Space} from './space'
 import {glow,wash} from './lighting'
 import {sidePlaza,facadeDetails} from './district'
 import {horizon} from './horizon'
@@ -157,6 +159,19 @@ function facadeMaterial(env:Weather){
  fragmentShader:surfaceCode})
 }
 const roofs=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+roofs.onBeforeCompile=program=>{
+ program.vertexShader='varying vec2 roofUV;\n'+program.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n roofUV=uv;')
+ program.fragmentShader='varying vec2 roofUV;\n'+program.fragmentShader.replace('#include <color_fragment>',`
+  #include <color_fragment>
+  vec2 p=roofUV*.652;
+  vec2 w=max(fwidth(p),vec2(.001));
+  vec2 line=smoothstep(vec2(.0),w*.92+.018,abs(fract(p+.5)-.5));
+  float visible=1.-smoothstep(.13,1.27,max(w.x,w.y));
+  vec2 grid=floor(p);
+  float grain=fract(52.982*fract(dot(grid,vec2(.06711056,.00583715))));
+  diffuseColor.rgb*=mix(.913,.85+grain*.134-.245*(1.-min(line.x,line.y)),visible);
+ `)
+}
 const flat=(p:Point[])=>p.reduce((sum,a,i)=>{const b=p[(i+1)%p.length];return sum+a[0]*b[1]-b[0]*a[1]},0)
 export function prism(s:Surfaces,roof:Surfaces,p0:Point[],base:number,h:number,data:V3,color:string|number){
  const p=outline(p0)
@@ -189,7 +204,7 @@ function twinPoint(x:number,z:number,t:number,ang:number,offset=0):Point{
 function quad(s:Surfaces,k:number,n:number){
  s.ids.push(k-n-1,k-1,k-n,k-n,k-1,k)
 }
-function glassTower(x:number,z:number,walls:Surfaces,bands:Surfaces,b:Batch,dir:number,scene:T.Group){
+function glassTower(x:number,z:number,walls:Surfaces,bands:Surfaces,b:Batch,dir:number,space:Space){
  const n=96,rows=26,seed=dir===1?3:1
  for(let i=0;i<=rows;i++){
   const t=i/rows
@@ -229,14 +244,36 @@ function glassTower(x:number,z:number,walls:Surfaces,bands:Surfaces,b:Batch,dir:
   const [tx,tz]=twinPoint(x,z,1,(j+1)*tau/n,.185),ty=364.2+dir*(tx-x)*.175
   b.bar(0xe7f5fd,[u,Y-.148,w],[tx,ty-.148,tz],.246,'cube',ink,false,.18)
   b.bar(0x3b505e,[u,355.36,w],[u,Y-.368,w],j%3?.083:.19,'cube',shine,false)
+  // Internal stiffeners continue to the sloped parapet. They also hold the
+  // upper edge when seen from the observation lens of the other tower.
+  const [p,q]=twinPoint(x,z,1,a,-1.017)
+  const [p1,q1]=twinPoint(x,z,1,(j+1)*tau/n,-1.017)
+  const top=364.2+dir*(p-x)*.175
+  const top1=364.2+dir*(p1-x)*.175
+  b.bar(0x657987,[p,358.5,q],[p,top-.14,q],j%4?.084:.21,'cube',staticMat,false)
+  b.bar(0x8c9aa2,[p,top-.32,q],[p1,top1-.32,q1],.24,'cube',staticMat,false)
+  b.line(0x3c535e,[p,q],[p1,q1],358.87,.22,.64,staticMat,false)
+  if(j%4===0&&top>362){
+    const [su,sv]=twinPoint(x,z,1,a,-3.78)
+    b.bar(0x748793,[su,358.54,sv],[p,top-.59,q],.21,'cube',staticMat,false)
+    b.box(0x485866,su,358.76,sv,.62,.46,.62,a,staticMat,false)
+  }
   if(j%12===0){
    b.post(0xbb4043,u,Y+.139,w,.122,.284,ink,false)
    glow(b,u,Y+.256,w,2.72,0xff3224,.97)
   }
  }
- bands.horizontal(crown,358.5,0x8294a1)
- b.box(0x5a6a77,x,359.45,z,20,1.9,18,.5)
- for(let k=-2;k<=2;k++)b.box(0xd7e0df,x+k*3,360.57,z,2,.36,12)
+ bands.horizontal(crown,358.5,0x788996)
+ // Concentrate joints around the maintenance gallery.
+ for(let j=0;j<n;j++){
+  const a=j/n*tau,d=(j+1)/n*tau
+  const [u,w]=twinPoint(x,z,1,a,-4.7)
+  const [p,q]=twinPoint(x,z,1,d,-4.7)
+  b.line(0x9aabb0,[u,w],[p,q],358.591,1.46,.142,staticMat,false)
+  if(j%3===0)b.post(0x344950,u,359.061,w,.043,.974,staticMat,false)
+  b.line(0x566b75,[u,w],[p,q],359.551,.069,.081,staticMat,false)
+ }
+ towerPlant(b,space,x,z,dir)
  for(let i=0;i<20;i++){
   const a=i/20*tau,[u,w]=twinPoint(x,z,0,a,.02)
   b.post(0xb6c6d2,u,5,w,.42,10,shine)
@@ -342,7 +379,7 @@ export function artCenter(scene:T.Group,b:Batch){
  b.ao(x,z,116,107)
  return glass
 }
-export function architecture(scene:T.Group,b:Batch,map:District,bt:boolean,env:Weather){
+export function architecture(scene:T.Group,b:Batch,map:District,bt:boolean,env:Weather,space:Space){
  const walls=new Surfaces(),roof=new Surfaces(),bands=new Surfaces(),facade=facadeMaterial(env)
  const fill=(p:Point[],h:number,kind:number,seed:number,base=0)=>{
    prism(walls,roof,p,base,h,[kind,seed,h],kind===2?0x9eafb6:kind===3?0xbcbec0:0xbbb9b1)
@@ -354,7 +391,7 @@ export function architecture(scene:T.Group,b:Batch,map:District,bt:boolean,env:W
   let {height:h}=building(f)
   if(h<=0||w<.18||d<.18||f.pts.length<3)continue
   if(bt&&twinIds.some(tid=>tid===id)){
-   glassTower(x,z,walls,bands,b,x>0?1:-1,scene)
+   glassTower(x,z,walls,bands,b,x>0?1:-1,space)
    continue
   }
   if(!bt&&id===446646206)h=14.88
@@ -365,14 +402,8 @@ export function architecture(scene:T.Group,b:Batch,map:District,bt:boolean,env:W
   fill(f.pts,h,kind,seed,base)
   if(bt&&Math.abs(x)<307&&Math.abs(z)<315&&kind<=3&&h>33)facadeDetails(b,f.pts,h,kind,seed)
   if(w>14&&d>14&&h>11&&!t['building:part'] && f.id!==446646206){
-   const a=Math.min(w,d)*.28
-   b.box(0xa8b1ad,x,h+.8,z,a,1.6,a*.73)
-   b.box(0xdce0d8,x,h+1.74,z,a+.36,.28,a*.73+.4)
-   if(kind===2||h>80){
-    for(let j=-1;j<=1;j++) b.box(0x697f89,x+j*.23*a,h+1.93,z,a*.14,.18,a*.56)
-    b.post(0x9daebb,x+.38*a,h+4.7,z,.13,6)
-    b.ball(0xf56a44,x+.38*a,h+7.78,z,.54,.48,.54,ink)
-   }
+   const rich=bt&&Math.abs(x)<307&&Math.abs(z)<315
+   roofDetails(b,space,f.pts,h,id,kind,rich)
   }
   if(Math.abs(x)<375&&Math.abs(z)<350)b.ao(x,z,w*1.7,d*1.7)
  }

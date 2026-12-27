@@ -74,6 +74,15 @@ export const views:Record<string,View>={
  dub2:[0,1.66,118,15,2.16,151,67],
  dub3:[-139,1.66,124,-88,6.15,113,66],
 }
+/** Portrait views pull back from the wider canopies. Locations and controls stay in the same world. */
+export const portraitViews:Record<string,View>={
+ court:[99.7,1.68,142,66.45,8.5,113.5,89],
+ music:[20,28,255,-79,23,155,57],
+ work:[-59,1.679,56.06,-59,4.81,33,79],
+ deck:[59,1.679,56.06,59,4.81,33,79],
+ arcade:[0,1.68,36,0,9.7,0,87],
+ cat:[4.55,1.69,133.66,4.91,8.72,108,83]
+}
 /** Positions facing the object at a useful distance for interaction. */
 export const arrival: Record<string,Point>={
  arcade:[0,18.33],cat:[2.17,152.39],photo:[1.78,-7.81],work:[-59.12,44.35],deck:[59.06,44.35],
