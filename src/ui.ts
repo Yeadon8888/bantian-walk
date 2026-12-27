@@ -1,13 +1,13 @@
 import type {Snap} from './portrait'
 import {World,clockNames} from './world'
 import {icon} from './icons'
-import {findPlace,featured,places,stationExits,goalRadius,sceneNames,views,race,type Spot,type City,type Zone} from './places'
-import {pointOnSheet} from './atlas'
-import {type Point} from './geo'
-import {clamp,dist} from './space'
+import {race,type Spot} from './places'
+
+
+import {dist} from './space'
 import {suits} from './doll'
-import {posterNames} from './rooms'
-import {cities,save,forget,load} from './localdata'
+
+import {cities} from './localdata'
 
 export const el=(id:string)=>document.getElementById(id)!
 export function safe(text:string){const t=document.createElement('span');t.textContent=text;return t.innerHTML}
@@ -33,9 +33,9 @@ export class Hud{
  settings=()=>{}
  photo: (lens?:string,pose?:Snap)=>void=()=>{}
  picker=()=>{}
- interact=(s:Spot)=>{}
- reward=(id:string)=>{}
- keyboard=(code:string)=>{}
+ interact: (s:Spot)=>void=()=>{}
+ reward: (id:string)=>void=()=>{}
+ keyboard: (code:string)=>void=()=>{}
  constructor(public game:World){
   const w=game,city=w.city
   const [title,en]=appName[city]

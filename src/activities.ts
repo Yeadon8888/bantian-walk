@@ -1,14 +1,14 @@
 import {poses,captions} from './portrait'
 import {asset} from './assets'
-import {Hud,ctrl,el,button,listen,toggle,safe} from './ui'
+import {Hud,el,button,listen,toggle,safe} from './ui'
 import {goCity,getMap,save,forget,load,cities} from './localdata'
 import {clockNames} from './world'
 import {icon} from './icons'
 import {suits} from './doll'
 import {shows} from './arcade'
 import {posterNames} from './rooms'
-import {lenses,stationExits,findPlace,featured,places,type Spot} from './places'
-import {type District,query,convert,square,origin,bbox} from './geo'
+import {lenses,stationExits,findPlace,featured,type Spot} from './places'
+
 import {parseCoordinate} from './coordinates'
 import {checkImported} from './validation'
 

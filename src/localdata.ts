@@ -1,5 +1,5 @@
 import {asset} from './assets'
-import {convert,query,square,origin,bbox,validateCore,building,extent,type District,type LatLon} from './geo'
+import {convert,query,square,origin,bbox,validateCore,building,type District,type LatLon} from './geo'
 import type {City} from './places'
 
 export const cities={bantian:'深圳坂田',dubai:'迪拜市区',custom:'自选街区'}

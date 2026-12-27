@@ -6,8 +6,8 @@ import {horizon} from './horizon'
 import {Porticos} from './portico'
 import * as T from 'three'
 import {type Point,type District,extent,outline,random,building,twinIds} from './geo'
-import {Batch,makeMesh,Surfaces,tau,ink,shine,staticMat,v,type V3,sign} from './kit'
-import {clamp,dist,hallEdge,mix,theatre,angleDiff} from './space'
+import {Batch,makeMesh,Surfaces,tau,ink,shine,staticMat,v,type V3} from './kit'
+import {dist,hallEdge,mix,theatre} from './space'
 import {common,type Weather} from './sky'
 
 const surfaceCode=common+`

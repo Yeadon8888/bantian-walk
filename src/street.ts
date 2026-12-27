@@ -1,18 +1,18 @@
 import * as T from 'three'
-import { type Point,type District,random } from './geo'
-import {Batch,group,sign,part,ribbon,paint,ink,bloom,staticMat,shine,shadow,tau,v} from './kit'
-import {Space,dist,mix,clamp,angleDiff} from './space'
-import {findPlace,stationExits,spawn,stars,type City} from './places'
+import { type Point,type District} from './geo'
+import {Batch,group,sign,part,ribbon,paint,ink,bloom,staticMat,shadow,tau} from './kit'
+import {Space,dist,mix,angleDiff} from './space'
+import {stars,type City} from './places'
 import {glow,wash} from './lighting'
 import {Plaza} from './fountain'
 import type {AudioBus} from './soundtrack'
 import {glint} from './doll'
 import {type Garden} from './garden'
 import type {Weather} from './sky'
-const ivory=0xfff1cf, yellow=0xffc14c,iron=0x264054,blue=0x147784,orange=0xf97036,pale=0xebeada
+const ivory=0xfff1cf, yellow=0xffc14c,iron=0x264054,orange=0xf97036
 const glass=new T.MeshStandardMaterial({color:0x99dbf4,roughness:.18,transparent:true,opacity:.38,depthWrite:false,side:T.DoubleSide})
 const lampMat=new T.MeshBasicMaterial({color:0xffefa8})
-function bench(b:Batch,s:Space,x:number,z:number,turn=0,seat=false){
+function bench(b:Batch,s:Space,x:number,z:number,turn=0){
  const c=Math.cos(turn),d=Math.sin(turn)
  const q=(u:number,w:number)=>[x+c*u+d*w,z+c*w-d*u] as Point
  for(const side of [-1,1]){
@@ -263,7 +263,7 @@ export class Street{
    wayfinding(scene,b,-123.8,107.6,['艺术中心   →','←  COCO Park'],1.32)
    wayfinding(scene,b,110,214,['雅宝水库   →','←   雅宝站'],Math.PI)
    wayfinding(scene,b,-37.1,77.2,['果茶铺  ←','←  雅宝站','东座   →'])
-   bench(b,s,9.6,139,-Math.PI/2,true)
+   bench(b,s,9.6,139,-Math.PI/2)
    for(let i of [-1,1]){
     for(let z of [111,172,201])bench(b,s,i*10.1,z,-i*Math.PI/2)
     for(let z=14;z<207;z+=21)if(Math.abs(z-77)>9)lamp(b,i*14.2,z,4.75)

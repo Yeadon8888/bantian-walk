@@ -1,8 +1,8 @@
 import * as T from 'three'
 import {type District,type Feature,type Point,outline,roadWidth,random} from './geo'
-import {Batch,Surfaces,makeMesh,texture,ink,staticMat,tau} from './kit'
-import {dist,interpolate,rect,ring,Space,mix} from './space'
-import {common,type Weather} from './sky'
+import {Batch,Surfaces,makeMesh,texture,tau} from './kit'
+import {dist,interpolate,rect,ring} from './space'
+import {type Weather} from './sky'
 import {materialMap} from './materials'
 
 function tileSet(type:'stone'|'grass'|'road'|'deck'){

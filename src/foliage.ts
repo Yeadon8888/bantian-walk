@@ -1,8 +1,8 @@
 import * as T from 'three'
-import {Surfaces,tau,texture,up,v,type V3} from './kit'
+import {Surfaces,tau,texture,up,v} from './kit'
 import {materialMap} from './materials'
 import {random} from './geo'
-import {clamp,mix} from './space'
+import {mix} from './space'
 
 /** One twig per card. Crown geometry, including its shade, stays in world space. */
 function spray(fine=false){

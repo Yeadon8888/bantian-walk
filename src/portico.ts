@@ -1,12 +1,12 @@
 import * as T from 'three'
-import {Batch,group,makeMesh,part,sign,ink,shine,staticMat,tau,Surfaces,v} from './kit'
-import {materialMap} from './materials'
-import {Space,dist,mix} from './space'
-import type {Point} from './geo'
+import {Batch,group,part,sign,shine} from './kit'
+
+import {Space} from './space'
+
 
 const metal=new T.MeshStandardMaterial({metalness:.25,roughness:.29})
 const canopyGlass=new T.MeshStandardMaterial({color:0x89b9c7,roughness:.066,metalness:.26,transparent:true,opacity:.33,depthWrite:false,side:T.DoubleSide})
-const gold=0xd1aa70,satin=0xcacfca, bronze=0x875c3b,black=0x30383e
+const gold=0xd1aa70,satin=0xcacfca,black=0x30383e
 const light=new T.MeshBasicMaterial({color:0xffebac})
 export interface Entrance {x:number;z:number;n:number;title:string;en:string;code:string}
 export const portals:Entrance[]=[
@@ -101,4 +101,3 @@ export class Porticos{
   this.doors.forEach((d,i)=>{d.rotation.y=t*.384+i*2.38})
  }
 }
-

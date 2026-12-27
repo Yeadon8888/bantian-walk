@@ -1,6 +1,6 @@
-import {type Point,type District,extent,roadWidth,random,outline,building} from './geo'
-import {type City,type Zone,type Spot,featured,findPlace} from './places'
-import {Space,rect,ring,hallEdge,dist} from './space'
+import {type Point,type District,roadWidth,random,building} from './geo'
+import {type City,type Zone,type Spot} from './places'
+import {Space,rect,ring,hallEdge} from './space'
 import {boardwalk,shorePath,rails} from './shore'
 import {pools} from './waterside'
 
@@ -91,7 +91,6 @@ export class Atlas{
   }
  }
  draw(g:Ctx,w:number,h:number,origin:Point,scale:number,player:Point,angle:number,route:Point[],markers:Spot[]=[],visited=new Set<string>(),focus='',mini=false){
-  const [x,z]=origin
   const map=(p:Point)=>pointOnSheet(p,origin,scale,w,h)
   const a=map([this.extent[0],this.extent[1]])
   g.save()

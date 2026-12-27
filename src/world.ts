@@ -2,7 +2,7 @@ import {portraitCamera,type Snap} from './portrait'
 import {inDeck,deckLevel} from './shore'
 import * as T from 'three'
 import {type District,type Point,frame,building,extent} from './geo'
-import {Batch,group,v,part,paint,sign} from './kit'
+import {Batch,group,v,part,paint} from './kit'
 import {buildLights} from './lighting'
 import type {Relief} from './relief'
 import {Weather} from './sky'
@@ -22,11 +22,11 @@ import {gardens} from './garden'
 import {Doll,type Pose} from './doll'
 import {ground} from './ground'
 import {architecture} from './architecture'
-import {makeSpace,dist,mix,clamp,angleDiff,Space} from './space'
+import {makeSpace,dist,clamp,angleDiff,Space} from './space'
 import {Inputs} from './input'
 import {Atlas} from './atlas'
 import {AudioBus} from './soundtrack'
-import {load,save,forget} from './localdata'
+import {load,save} from './localdata'
 
 const params=new URLSearchParams(location.search)
 const presets=['day','sunset','night']
@@ -34,7 +34,6 @@ const defaultRecord=()=>({seen:[] as string[],badges:[] as string[],stars:[] as 
 type RecordData=ReturnType<typeof defaultRecord>
 export const clockNames=['白昼','日落','夜色']
 const noMove={x:0,z:0,up:0,turn:0,tilt:0,boost:false,dx:0,dy:0,zoom:0}
-const here=([x,z]:Point)=>v(x,0,z)
 const yawBetween=(p:Point,q:Point)=>Math.atan2(q[0]-p[0],p[1]-q[1])
 export class World{
  renderer:T.WebGLRenderer
@@ -108,8 +107,8 @@ export class World{
  isPaused=false
  timeHint=0
  draw=()=>{}
- message=(text:string,duration=2600)=>{}
- action=(s:Spot)=>{}
+ message:(text:string,duration?:number)=>void=()=>{}
+ action:(s:Spot)=>void=()=>{}
  constructor(public canvas:HTMLCanvasElement,public city:City,public data:District,public override=false,relief?:Relief){
   const bt=city==='bantian'
   this.visited=load<RecordData>('game.'+city,defaultRecord())
@@ -137,8 +136,8 @@ export class World{
   b.flush()
   this.gate=group(this.district)
   this.gate.visible=false
-  const hoop=part(this.gate,new T.TorusGeometry(2.611,.109,8,64),paint(0xffcb56,-1),[0,1,0],[1,1,1],[0,0,0],false)
-  const rim=part(this.gate,new T.TorusGeometry(2.33,.032,6,64),paint(0xfffaf3,-1),[0,1,0],[1,1,1],[0,0,0],false)
+  part(this.gate,new T.TorusGeometry(2.611,.109,8,64),paint(0xffcb56,-1),[0,1,0],[1,1,1],[0,0,0],false)
+  part(this.gate,new T.TorusGeometry(2.33,.032,6,64),paint(0xfffaf3,-1),[0,1,0],[1,1,1],[0,0,0],false)
   this.atlas=this.atlases.outside=new Atlas(data,this.city,'outside',this.activeSpace)
   this.setAvatar(false)
   this.resize()
@@ -437,7 +436,6 @@ export class World{
  tick(dt:number,force=false){
   this.t+=dt
   const input=this.isPaused?noMove:this.input.read()
-  const turning=!!(input.dx||input.dy||input.turn||input.tilt||input.zoom)
   const walking=!!(input.x||input.z||this.fly&&input.up)
   if(walking||input.dx||input.dy||input.turn||input.tilt){this.changed=true;this.overview=false;this.lookout=undefined}
   if(input.zoom)this.changed=true

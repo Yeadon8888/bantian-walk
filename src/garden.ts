@@ -1,8 +1,8 @@
 import {inDeck} from './shore'
 import * as T from 'three'
 import {type Point,type District,type Feature,random,roadWidth,extent} from './geo'
-import {Batch,Surfaces,makeMesh,ink,staticMat,shine,bloom,tau,type V3} from './kit'
-import {Space,dist,interpolate,inside,closest,rect,mix} from './space'
+import {Batch,tau} from './kit'
+import {Space,dist,closest,mix} from './space'
 import {offset} from './ground'
 
 import {Grove} from './foliage'

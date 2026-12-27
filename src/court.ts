@@ -1,9 +1,9 @@
 import * as T from 'three'
-import {Batch,group,part,tau,ink,shine,Surfaces,makeMesh,v,staticMat,sign,texture,type V3} from './kit'
-import {type Point,random} from './geo'
+import {Batch,group,part,tau,shine,Surfaces,makeMesh,v,staticMat,sign} from './kit'
+import {random} from './geo'
 import {glow,wash} from './lighting'
 import {court,ellipse,basin,island,nRim,canals,pools,inBridge} from './waterside'
-import {clamp,mix} from './space'
+
 import type {Weather} from './sky'
 
 const [cx,cz]=court
@@ -57,7 +57,7 @@ function cap(s:Surfaces){
   if(i&&j)s.ids.push(k-m-2,k-m-1,k,k-m-2,k,k-1)
  }
 }
-function column(g:T.Group,b:Batch,s:Surfaces,sign:number){
+function column(b:Batch,s:Surfaces,sign:number){
  const x=cx+sign*11.46
  b.ao(x,cz,7.18,5,.164)
  for(const [y,r,h,c] of [[.284,1.083,.36,0x5c544d],[.501,.92,.105,0xb9b5a5],[.581,.842,.065,0x4e4442],[.676,.77,.19,0xa84623]]){
@@ -171,7 +171,7 @@ export class Court{
     b.post(0xffd28b,pos.x,pos.y-.603,pos.z,.079,.041,this.lights,false)
    }
   }
-  column(g,b,s,-1);column(g,b,s,1)
+  column(b,s,-1);column(b,s,1)
   makeMesh(g,s.build(),red)
   makeMesh(g,trim.build(),this.accent,false,false)
   for(const d of [-1,1]){

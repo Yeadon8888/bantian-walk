@@ -1,17 +1,16 @@
 import * as T from 'three'
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
-import {Batch,group,part,sign,ink,shine,staticMat,tau,typeface,v,texture,makeMesh} from './kit'
+import {Batch,group,part,sign,ink,shine,staticMat,tau,typeface,v,texture} from './kit'
 import {materialMap} from './materials'
 import {random} from './geo'
 import {layout,roomInfo,type RoomName} from './rooms-layout'
-import {type Zone} from './places'
+
 import {common,type Weather} from './sky'
 
 const lamp=new T.MeshBasicMaterial({color:0xffebcc})
 const frosted=new T.MeshStandardMaterial({color:0x92cdd4,transparent:true,opacity:.17,depthWrite:false,roughness:.12,side:T.DoubleSide})
 const marble=new T.MeshStandardMaterial({map:materialMap('marble_01'),roughness:.33,metalness:.02})
-const ivory=0xeee6dd,pearl=0xf4f3ed,inkwell=0x252830,bronze=0xb58144,gold=0xdec59a,wood=0x9d5d37,oak=0xcc9057,teal=0x17494e
-const ledge=0xa29f96
+const ivory=0xeee6dd,inkwell=0x252830,bronze=0xb58144,gold=0xdec59a,wood=0x9d5d37,oak=0xcc9057,teal=0x17494e
 const r=random(879)
 const inks=['#0a5262','#af482b','#27406b']
 const inkNames=['湖水青','木棉橙','暮色蓝']

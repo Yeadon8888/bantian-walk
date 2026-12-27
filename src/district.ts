@@ -1,9 +1,9 @@
 import * as T from 'three'
 import {Batch,ink,shine,sign,tau,staticMat} from './kit'
-import {type Point,extent,random,outline} from './geo'
-import {Space,dist,interpolate,ring} from './space'
+import {type Point,random,outline} from './geo'
+import {Space,dist,interpolate} from './space'
 
-const sandstone=0xd1c4b1,iron=0x39454a,silver=0xa9b3b7,bronze=0xb98c60
+const sandstone=0xd1c4b1,iron=0x39454a,silver=0xa9b3b7
 export function facadeDetails(b:Batch,points:Point[],h:number,kind:number,seed:number){
  const r=random(Math.round(seed*67854)),p=outline(points)
  const clockwise=p.reduce((q,a,i)=>q+a[0]*p[(i+1)%p.length][1]-a[1]*p[(i+1)%p.length][0],0)
@@ -98,4 +98,3 @@ export function sidePlaza(scene:T.Group,b:Batch,fill:(p:Point[],h:number,kind:nu
   b.ao(x,z,33,96)
  }
 }
-

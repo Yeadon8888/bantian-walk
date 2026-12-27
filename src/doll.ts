@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { group, part, paint, ribbon, shadow, tau, v, type V3 } from './kit'
+import { group, part, paint, ribbon, shadow, v} from './kit'
 import { mix,clamp } from './space'
 export const suits=[
  {name:'小橘子',base:0xff8726,pale:0xffc244,deep:0xe65a13,trim:0x49a66f,bag:0x2d9985,shoe:0xeb613b},
