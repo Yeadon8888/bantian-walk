@@ -1,47 +1,55 @@
 import * as T from 'three'
-import {type Weather,common} from './sky'
-import {makeMesh,v,up,Surfaces} from './kit'
-import {ring} from './space'
-import {pools} from './waterside'
-import {type Point,extent} from './geo'
+import { type Weather, common } from './sky'
+import { makeMesh, v, up, Surfaces } from './kit'
+import { ring } from './space'
+import { pools } from './waterside'
+import { type Point, extent } from './geo'
 
 /** One obliquely clipped reflection pass is shared by the reservoir and the shallow basins. */
-export class Water{
- private target=new T.WebGLRenderTarget(768,512,{depthBuffer:true,colorSpace:T.SRGBColorSpace})
- private mirror=new T.PerspectiveCamera()
- private surfaces=new Surfaces()
- private boxes:T.Box3[]=[]
- private screen=new T.Matrix4()
- private ready={value:0}
- private capture=new T.Matrix4()
- private viewVolume=new T.Frustum()
- private prev=v(-3000,0,0)
- private dir=v()
- private oldTime=-100
- private frame?:T.Mesh
- private q=new T.Vector4()
- pin=false
- constructor(public env:Weather){}
- add(poly:Point[],y=.036){
-  this.surfaces.horizontal(poly,y,0xffffff)
-  const {x0,x1,z0,z1}=extent(poly)
-  this.boxes.push(new T.Box3(v(x0,-.15,z0),v(x1,.17,z1)))
- }
- build(city:T.Group,bt:boolean){
-  if(bt){
-   for(const p of pools())this.add(p,.082)
-   this.add(ring(0,74,4.06,4.06,96),.138)
+export class Water {
+  private target = new T.WebGLRenderTarget(768, 512, { depthBuffer: true, colorSpace: T.SRGBColorSpace })
+  private mirror = new T.PerspectiveCamera()
+  private surfaces = new Surfaces()
+  private boxes: T.Box3[] = []
+  private screen = new T.Matrix4()
+  private ready = { value: 0 }
+  private capture = new T.Matrix4()
+  private viewVolume = new T.Frustum()
+  private prev = v(-3000, 0, 0)
+  private dir = v()
+  private oldTime = -100
+  private frame?: T.Mesh
+  private q = new T.Vector4()
+  pin = false
+  constructor(public env: Weather) {}
+  add(poly: Point[], y = 0.036) {
+    this.surfaces.horizontal(poly, y, 0xffffff)
+    const { x0, x1, z0, z1 } = extent(poly)
+    this.boxes.push(new T.Box3(v(x0, -0.15, z0), v(x1, 0.17, z1)))
   }
-  if(this.surfaces.pos.length){
-   const mat=new T.ShaderMaterial({
-    side:T.DoubleSide,uniforms:{...this.env.u,mirrorMap:{value:this.target.texture},projector:{value:this.capture},useReflection:this.ready},
-    vertexShader:`uniform mat4 projector; varying vec4 lookup; varying vec3 p;
+  build(city: T.Group, bt: boolean) {
+    if (bt) {
+      for (const p of pools()) this.add(p, 0.082)
+      this.add(ring(0, 74, 4.06, 4.06, 96), 0.138)
+    }
+    if (this.surfaces.pos.length) {
+      const mat = new T.ShaderMaterial({
+        side: T.DoubleSide,
+        uniforms: {
+          ...this.env.u,
+          mirrorMap: { value: this.target.texture },
+          projector: { value: this.capture },
+          useReflection: this.ready,
+        },
+        vertexShader: `uniform mat4 projector; varying vec4 lookup; varying vec3 p;
      void main(){
       p=position;
       lookup=projector*vec4(position,1.);
       gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
      }`,
-    fragmentShader:common+`
+        fragmentShader:
+          common +
+          `
     varying vec3 p;varying vec4 lookup;uniform sampler2D mirrorMap;uniform float useReflection;
     vec2 waves(vec2 p){
      vec2 a=vec2(clockT*.39,clockT*.27);
@@ -85,58 +93,76 @@ export class Water{
      float glint=pow(sat(.35+n.y+n.x*.39),12.)*k;
      c+=vec3(1.,1.,.91)*glint*.21*(1.-night);
      gl_FragColor=outputColor(mix(c,haze,distanceFog(d)));
-    }`
-   })
-   this.frame=makeMesh(city,this.surfaces.build(),mat,false,false)
-   this.frame.name='倒影与水波'
+    }`,
+      })
+      this.frame = makeMesh(city, this.surfaces.build(), mat, false, false)
+      this.frame.name = '倒影与水波'
+    }
   }
- }
- update(camera:T.PerspectiveCamera,t:number,quality=1,force=false){
-  if(!this.frame)return
-  camera.updateMatrixWorld()
-  this.screen.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
-  this.viewVolume.setFromProjectionMatrix(this.screen)
-  const p=camera.position
-  const near=Math.min(...this.boxes.map(b=>this.viewVolume.intersectsBox(b)?b.distanceToPoint(p):1e5))
-  this.frame.visible=near<5000
-  if(!this.frame.visible||near>195*quality||p.y>134*quality||quality<=0){
-   this.ready.value=0
-   return
+  update(camera: T.PerspectiveCamera, t: number, quality = 1, force = false) {
+    if (!this.frame) return
+    camera.updateMatrixWorld()
+    this.screen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    this.viewVolume.setFromProjectionMatrix(this.screen)
+    const p = camera.position
+    const near = Math.min(
+      ...this.boxes.map((b) => (this.viewVolume.intersectsBox(b) ? b.distanceToPoint(p) : 1e5)),
+    )
+    this.frame.visible = near < 5000
+    if (!this.frame.visible || near > 195 * quality || p.y > 134 * quality || quality <= 0) {
+      this.ready.value = 0
+      return
+    }
+    const dir = camera.getWorldDirection(v())
+    if (!force && this.ready.value) {
+      const moving = dir.dot(this.dir) < 0.9998 || this.prev.distanceToSquared(p) > 0.018
+      const period = moving ? 0.024 : t - this.oldTime < 0.01 ? 0.11 : 0.19
+      if (t - this.oldTime < period / quality) return
+    }
+    const { renderer: r, scene } = this.env
+    const c = this.mirror,
+      project = c.projectionMatrix
+    const y = 0.069
+    c.position.copy(p)
+    c.position.y = y * 2 - p.y
+    c.up.copy(up).applyQuaternion(camera.quaternion).reflect(up)
+    c.lookAt(c.position.clone().add(dir.clone().reflect(up)))
+    c.near = camera.near
+    c.far = camera.far
+    c.fov = camera.fov + 5
+    c.aspect = camera.aspect
+    c.updateMatrixWorld()
+    c.updateProjectionMatrix()
+    this.capture.multiplyMatrices(project, c.matrixWorldInverse)
+    const plane = new T.Plane(up.clone(), -0.085).applyMatrix4(c.matrixWorldInverse)
+    const clip = new T.Vector4(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant)
+    const e = project.elements
+    this.q.set(Math.sign(clip.x) / e[0], Math.sign(clip.y) / e[5], -1, (1 + e[10]) / e[14])
+    clip.multiplyScalar(2 / clip.dot(this.q))
+    e[2] = clip.x
+    e[6] = clip.y
+    e[10] = 1 + clip.z - 0.00001
+    e[14] = clip.w
+    const prev = r.getRenderTarget(),
+      auto = r.shadowMap.autoUpdate,
+      needs = r.shadowMap.needsUpdate
+    const width = quality >= 1 ? 832 : 480
+    this.target.setSize(width, Math.max(334, Math.min(800, Math.round(width / c.aspect))))
+    this.frame.visible = false
+    r.shadowMap.autoUpdate = false
+    r.shadowMap.needsUpdate = false
+    try {
+      r.setRenderTarget(this.target)
+      r.render(scene, c)
+    } finally {
+      r.setRenderTarget(prev)
+      r.shadowMap.autoUpdate = auto
+      r.shadowMap.needsUpdate = needs
+      this.frame.visible = true
+    }
+    this.prev.copy(p)
+    this.dir.copy(dir)
+    this.ready.value = 1
+    this.oldTime = t
   }
-  const dir=camera.getWorldDirection(v())
-  if(!force&&this.ready.value){
-   const moving=dir.dot(this.dir)<.9998||this.prev.distanceToSquared(p)>.018
-   const period=moving?.024:t-this.oldTime<.01?.11:.19
-   if(t-this.oldTime<period/quality)return
-  }
-  const {renderer:r,scene}=this.env
-  const c=this.mirror,project=c.projectionMatrix
-  const y=.069
-  c.position.copy(p);c.position.y=y*2-p.y
-  c.up.copy(up).applyQuaternion(camera.quaternion).reflect(up)
-  c.lookAt(c.position.clone().add(dir.clone().reflect(up)))
-  c.near=camera.near;c.far=camera.far;c.fov=camera.fov+5;c.aspect=camera.aspect
-  c.updateMatrixWorld();c.updateProjectionMatrix()
-  this.capture.multiplyMatrices(project,c.matrixWorldInverse)
-  const plane=new T.Plane(up.clone(),-.085).applyMatrix4(c.matrixWorldInverse)
-  const clip=new T.Vector4(plane.normal.x,plane.normal.y,plane.normal.z,plane.constant)
-  const e=project.elements
-  this.q.set(Math.sign(clip.x)/e[0],Math.sign(clip.y)/e[5],-1,(1+e[10])/e[14])
-  clip.multiplyScalar(2/clip.dot(this.q))
-  e[2]=clip.x;e[6]=clip.y;e[10]=1+clip.z-.00001;e[14]=clip.w
-  const prev=r.getRenderTarget(),auto=r.shadowMap.autoUpdate,needs=r.shadowMap.needsUpdate
-  const width=quality>=1?832:480
-  this.target.setSize(width,Math.max(334,Math.min(800,Math.round(width/c.aspect))))
-  this.frame.visible=false
-  r.shadowMap.autoUpdate=false;r.shadowMap.needsUpdate=false
-  try{
-   r.setRenderTarget(this.target)
-   r.render(scene,c)
-  }finally{
-   r.setRenderTarget(prev);r.shadowMap.autoUpdate=auto;r.shadowMap.needsUpdate=needs
-   this.frame.visible=true
-  }
-  this.prev.copy(p);this.dir.copy(dir)
-  this.ready.value=1;this.oldTime=t
- }
 }
